@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta
+      name="description"
+      content="Compare event footprints in Al Dhafra, explore 3D terrain and check potential habitat overlaps. No account needed."
+    />
+    <title>Darb Earth · Al Dhafra site planner</title>
+    <link href="/bundle.css" rel="stylesheet" />
+    <link rel="icon" href="/mark.svg" />
+    <script defer src="/bundle.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="logo">
+        <img src="/mark.svg" width="38" alt="" /><b>Darb <span>Earth</span></b>
+      </div>
+      <nav>
+        <button data-act="planner" class="selected">
+          <i data-lucide="map"></i>Planner</button
+        ><button data-act="twin"><i data-lucide="box"></i>3D Twin</button
+        ><button data-act="plans"><i data-lucide="folder"></i>My plans</button
+        ><button data-act="sources">
+          <i data-lucide="layers-3"></i>Data sources
+        </button>
+      </nav>
+      <div class="actions">
+        <button
+          data-act="guide"
+          id="account"
+          aria-label="Demo guide"
+          title="Demo guide"
+        >
+          <i data-lucide="info"></i>
+        </button>
+        <button class="ghost" data-act="save" aria-label="Save">
+          <i data-lucide="bookmark"></i><span>Save</span></button
+        ><button class="lime" data-act="exports" aria-label="Export">
+          <i data-lucide="download"></i><span>Export</span
+          ><i data-lucide="chevron-down"></i></button
+        ><button id="mobile" aria-label="Menu" data-act="menu">
+          <i data-lucide="menu"></i>
+        </button>
+      </div>
+    </header>
+    <main>
+      <section id="stage" aria-label="Al Dhafra interactive map">
+        <div id="map"></div>
+        <div id="searchBox">
+          <div id="searchBar" class="float">
+            <i data-lucide="search"></i
+            ><input
+              id="search"
+              aria-label="Search locations"
+              autocomplete="off"
+              placeholder="Search Al Dhafra or coordinates"
+            /><button data-act="search" aria-label="Show places">
+              <i data-lucide="chevron-down"></i>
+            </button>
+          </div>
+          <div id="suggest" hidden class="float"></div>
+        </div>
+        <div id="toolbar" class="float">
+          <button data-act="pan" title="Pan map" aria-label="Pan map">
+            <i data-lucide="hand"></i></button
+          ><button data-act="draw" class="draw">
+            <i data-lucide="pentagon"></i>Draw site</button
+          ><button
+            data-act="edit"
+            title="Edit vertices"
+            aria-label="Edit vertices"
+          >
+            <i data-lucide="square-dashed-mouse-pointer"></i></button
+          ><button
+            data-act="import"
+            title="Import GeoJSON"
+            aria-label="Import GeoJSON"
+          >
+            <i data-lucide="upload"></i>
+          </button>
+        </div>
+        <div id="zoom" class="float">
+          <button
+            data-act="twin"
+            aria-label="Open 3D twin"
+            title="Open 3D site twin"
+          >
+            <i data-lucide="box"></i>3D
+          </button>
+          <button
+            data-act="extent"
+            title="Regional view"
+            aria-label="Regional view"
+          >
+            <i data-lucide="globe-2"></i></button
+          ><button data-act="fit" title="Fit site" aria-label="Fit site">
+            <i data-lucide="scan"></i></button
+          ><button data-act="plus" title="Zoom in" aria-label="Zoom in">
+            <i data-lucide="plus"></i></button
+          ><button data-act="minus" title="Zoom out" aria-label="Zoom out">
+            <i data-lucide="minus"></i>
+          </button>
+        </div>
+        <div id="tools" hidden class="float"></div>
+        <div id="legend" hidden class="float"></div>
+        <div id="layers" class="float">
+          <button data-act="sat" title="Satellite imagery">
+            <i data-lucide="satellite"></i>Satellite</button
+          ><button data-act="cover">
+            <i data-lucide="layers"></i>Land cover</button
+          ><button data-act="street"><i data-lucide="map"></i>Streets</button>
+        </div>
+        <div id="toast" hidden role="status"></div>
+      </section>
+      <aside>
+        <div id="siteTop"></div>
+        <div id="tabs"></div>
+        <div id="insight"></div>
+        <div id="foot"></div>
+      </aside>
+    </main>
+    <section id="twin" hidden aria-label="3D site twin"></section>
+    <input
+      type="file"
+      id="geo"
+      accept=".json,.geojson,application/json,application/geo+json"
+      hidden
+    />
+    <dialog id="dialog"><div id="modal"></div></dialog>
+    <div id="print"></div>
+  </body>
+</html>

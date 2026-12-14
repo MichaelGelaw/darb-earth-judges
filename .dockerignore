@@ -1,0 +1,12 @@
+*
+!server.py
+!workspace.py
+!geo.py
+!terrain.py
+!requirements.txt
+!static/
+!static/**
+!data/
+!data/**
+!licenses/
+!licenses/**
