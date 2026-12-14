@@ -4,6 +4,18 @@ A browser-based environmental screening demo for Al Dhafra. Select the informati
 
 Run with Python 3.13 after installing requirements.txt. Run `python server.py` and open http://127.0.0.1:10000/. The included Dockerfile uses RENDER_EXTERNAL_HOSTNAME for HTTPS hosting on Render. The prebuilt frontend can be rebuilt with `npm ci` and `npm run build`. Run `python -m unittest` for the offline data tests. Alternative search is limited to footprints up to 6 km across on the hosted demo.
 
+## Judge walkthrough
+
+1. [Take the Liwa Challenge](https://darb-earth.onrender.com/#challenge). Decide between A and B, check the habitat evidence and reveal C. This is a replay with a fixed outline, 14 December 2026 agency counts and a wider search of 31,416 candidate positions. Download the three sites or send one to the studio. A zero count cannot establish that a site is suitable.
+2. [Open the 3D event studio](https://darb-earth.onrender.com/#event). Start with a preset or select **Write brief** and try “4 days, 1,100 visitors, 63 tents, 142 parking spaces and 6 refill points”. An English pattern matcher fills the fields you specify. Review the remaining values, then generate. A deterministic placement algorithm checks land cover, boundaries, gaps, exclusions, displayed buildings and sampled grades. Visitor counts inform the summary. They do not determine permitted occupancy. A site can be up to 2 km across. A cropped building scene is rejected. Four variants adjust grid offset and orientation. Select a unit and click clear ground to move it, or remove it. Save in this browser or export the geometry. The lines show adjacency only. Check access, habitat, terrain and permissions separately.
+3. [Compare satellite dates](https://darb-earth.onrender.com/#time). Select any two frames, drag the divider, or play all six dates. **Vegetation** compares scene classification across the entire archive square. When a selected outline fits inside the scene, it is drawn in white. The archive has six locations and does not retrieve arbitrary historic images.
+
+### Satellite archive
+
+Contains modified Copernicus Sentinel data (2018, 2020, 2022, 2024, 2025, 2026). Each location has six late November or December scenes from [Earth Search](https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a) and the [Sentinel-2 L2A archive on AWS](https://registry.opendata.aws/sentinel-2-l2a-cogs/). Scene IDs, dates and Web Mercator extents are in static/archive/index.json. Each 6.4 km square has a 640 × 640 true-colour image from B04/B03/B02 resampled bilinearly with the same display stretch across dates, and a nearest-neighbour 320 × 320 classification raster. Class 4 pixels divided by classes 4, 5 and 6 give the per-date vegetation fraction. Net hectares use the difference in class 4 counts over pixels valid on both dates multiplied by 0.04. Weather, season, image registration and processing can affect the comparison. The results do not demonstrate ecological damage or recovery.
+
+Run the browser regression with Chrome installed, the server running, and `npm install --no-save playwright-core`, then `node tests/journey.mjs`. Set DARB_URL to override the local server URL.
+
 ## Try it in three minutes
 
 1. Open the Liwa example. Use the globe to see the region and the framing icon to return to the site. Search by a listed place or latitude, longitude. Finding a place pans the map. It does not replace the current site.

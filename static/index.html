@@ -24,12 +24,33 @@
         <button data-act="planner" class="selected">
           <i data-lucide="map"></i>Planner</button
         ><button data-act="twin"><i data-lucide="box"></i>3D Twin</button
-        ><button data-act="plans"><i data-lucide="folder"></i>My plans</button
-        ><button data-act="sources">
-          <i data-lucide="layers-3"></i>Data sources
+        ><button data-act="event">
+          <i data-lucide="tent"></i>Event studio
+        </button>
+        <button data-act="time">
+          <i data-lucide="history"></i>Time machine
+        </button>
+        <button data-act="challenge">
+          <i data-lucide="sparkles"></i>Liwa Challenge
         </button>
       </nav>
       <div class="actions">
+        <button
+          class="library"
+          data-act="plans"
+          title="My plans"
+          aria-label="My plans"
+        >
+          <i data-lucide="folder"></i>
+        </button>
+        <button
+          class="library"
+          data-act="sources"
+          title="Data sources"
+          aria-label="Data sources"
+        >
+          <i data-lucide="layers-3"></i>
+        </button>
         <button
           data-act="guide"
           id="account"
@@ -48,6 +69,13 @@
         </button>
       </div>
     </header>
+    <div id="mobileViews">
+      <button data-act="planner">Planner</button
+      ><button data-act="twin">3D Twin</button
+      ><button data-act="event">Studio</button
+      ><button data-act="time">History</button
+      ><button data-act="challenge">Challenge</button>
+    </div>
     <main>
       <section id="stage" aria-label="Al Dhafra interactive map">
         <div id="map"></div>
@@ -124,6 +152,7 @@
         <div id="foot"></div>
       </aside>
     </main>
+    <section id="feature" hidden></section>
     <section id="twin" hidden aria-label="3D site twin"></section>
     <input
       type="file"

@@ -1,0 +1,822 @@
+body.featureOpen main,
+body.featureOpen #twin {
+  display: none !important;
+}
+#feature {
+  display: block;
+  min-height: calc(100dvh - 70px);
+}
+body.featureOpen .actions [data-act="save"],
+body.featureOpen .actions [data-act="exports"] {
+  display: none;
+}
+#featureBusy {
+  display: grid;
+  place-items: center;
+  height: 70vh;
+  font-size: 18px;
+}
+body header {
+  gap: clamp(14px, 3.2vw, 60px);
+  padding: 0 22px;
+}
+header nav {
+  gap: clamp(9px, 1.65vw, 32px);
+}
+header nav button {
+  white-space: nowrap;
+}
+header nav [data-act="challenge"] {
+  color: #e1fe9f;
+}
+.actions .library {
+  padding: 0 6px;
+}
+#archive {
+  display: grid;
+  grid-template-rows: auto minmax(300px, 1fr) auto;
+  height: calc(100dvh - 70px);
+  background: #092b27;
+  color: white;
+}
+.timeBar,
+.timeSettings,
+.timeSettings label,
+.timeControl,
+#frames,
+#timeStrip,
+.segmented {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.timeBar {
+  padding: 18px 28px 22px;
+  justify-content: space-between;
+}
+.timeBar h1 {
+  font: 760 clamp(23px, 2.1vw, 36px)/1.2 Manrope;
+  letter-spacing: -1px;
+  margin: 5px 0 0;
+  color: #fff;
+}
+.timeBar .eyebrow {
+  color: #aeda9c;
+  font-size: 10px;
+  letter-spacing: 1.8px;
+}
+.timeSettings label {
+  border: 1px solid #ffffff42;
+  border-radius: 10px;
+  padding: 0 12px;
+  gap: 6px;
+  height: 44px;
+}
+.timeSettings label svg {
+  color: var(--lime);
+}
+#archive select {
+  color: white;
+  background: transparent;
+  border: none;
+  font-size: 13px;
+  width: auto;
+  padding: 6px 0;
+  margin: 0;
+  outline-offset: 0;
+}
+#archive option {
+  color: #143830;
+}
+.segmented {
+  background: #ffffff12;
+  border-radius: 11px;
+  padding: 4px;
+  gap: 2px;
+}
+.segmented button {
+  padding: 10px 16px;
+  font-size: 12px;
+}
+#archive button:hover {
+  background: #ffffff25;
+}
+#archive button.chosen,
+#archive button[data-tm="play"] {
+  background: var(--lime);
+  color: var(--ink);
+}
+#timeStage {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: #29413b;
+  min-height: 310px;
+}
+#timeStage canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+}
+#timeStage canvas:active {
+  cursor: grabbing;
+}
+.timeStamp,
+#timeInfo,
+#timeWait {
+  position: absolute;
+  pointer-events: none;
+  background: #062520e8;
+  box-shadow: 0 2px 12px #00140d30;
+  padding: 10px 15px;
+  font-size: 14px;
+  font-weight: 630;
+  border: 1px solid #ffffff38;
+  border-radius: 10px;
+  color: white;
+}
+.timeStamp {
+  top: 22px;
+  display: grid;
+  gap: 2px;
+}
+.timeStamp small {
+  font-size: 11px;
+  color: var(--lime);
+  font-weight: 500;
+}
+.timeStamp.left {
+  left: 26px;
+}
+.timeStamp.right {
+  right: 26px;
+}
+#timeWait {
+  top: 40%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+}
+#separator {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  height: 100%;
+  width: 42px;
+  transform: translateX(-50%);
+  display: grid;
+  place-items: center;
+  cursor: ew-resize;
+  touch-action: none;
+}
+#separator:before {
+  content: "";
+  width: 3px;
+  height: 100%;
+  position: absolute;
+  background: white;
+  box-shadow: 0 0 8px #001c1855;
+}
+#separator b {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--ink);
+  background: white;
+  position: relative;
+  width: 45px;
+  height: 45px;
+  box-shadow: 0 2px 12px #092b2726;
+}
+#separator b svg {
+  width: 24px;
+  height: 24px;
+}
+#timeTools {
+  position: absolute;
+  right: 24px;
+  bottom: 43px;
+  display: grid;
+  background: white;
+  padding: 4px;
+  z-index: 3;
+}
+#archive #timeTools button {
+  width: 35px;
+  height: 35px;
+  color: var(--ink);
+  font-size: 21px;
+}
+#archive #timeTools button:hover {
+  background: #e3ede7;
+}
+#timeInfo {
+  bottom: 36px;
+  left: 26px;
+  font-size: 12px;
+  font-weight: 530;
+}
+.leafMark {
+  background: var(--lime);
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+}
+#timeCredits {
+  position: absolute;
+  right: 0;
+  left: 0;
+  bottom: 0;
+  color: white;
+  text-align: center;
+  font-size: 10px;
+  background: #102f28cc;
+  padding: 3px 8px;
+  z-index: 3;
+}
+#timeCredits button {
+  font-size: 10px;
+  text-decoration: underline;
+}
+#timeStrip {
+  padding: 21px 26px 25px;
+  gap: 30px;
+}
+.timeControl {
+  min-width: 178px;
+  gap: 16px;
+}
+.timeControl small {
+  display: block;
+  font-size: 11px;
+  color: #bdcec5;
+  margin-top: 3px;
+}
+.timeControl button[data-tm="play"] {
+  width: 47px;
+  height: 47px;
+  border-radius: 50%;
+}
+.timeControl button[data-tm="mode"] {
+  padding: 3px 0;
+}
+#frames {
+  flex: 1;
+  gap: 10px;
+}
+#frames button {
+  height: clamp(62px, 9vh, 104px);
+  background-position: center;
+  background-size: cover;
+  border: 2px solid transparent;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: flex-start;
+  padding: 8px 12px;
+  opacity: 0.72;
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+}
+#frames button span {
+  font: 750 17px Manrope;
+  text-shadow: 0 1px 4px black;
+}
+#frames button.first,
+#frames button.last,
+#frames button:hover {
+  opacity: 1;
+  border-color: white;
+}
+#frames button.last {
+  border-color: var(--lime);
+  color: var(--lime);
+}
+#timeSources {
+  padding: 22px;
+  color: #153c31;
+}
+#timeSources p {
+  margin: 15px 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+#timeSources .row {
+  position: sticky;
+  top: -22px;
+  background: white;
+  padding: 9px 0;
+}
+@media (max-width: 1190px) {
+  header nav {
+    gap: 13px;
+  }
+  body header {
+    gap: 18px;
+    padding-inline: 16px;
+  }
+  header nav button {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .actions button {
+    padding-inline: 9px;
+  }
+  .actions {
+    gap: 6px;
+  }
+}
+@media (max-width: 1060px) {
+  header nav .lucide,
+  .actions .ghost span,
+  .actions .lime span,
+  .actions .lime svg:last-child {
+    display: none;
+  }
+}
+@media (max-width: 940px) {
+  header nav {
+    gap: 8px;
+  }
+  header nav button {
+    font-size: 11px;
+    padding-inline: 0;
+  }
+  .actions .library {
+    padding: 0 2px;
+  }
+  .timeSettings label {
+    padding: 0 5px;
+  }
+  .segmented button {
+    padding: 9px;
+  }
+}
+@media (max-width: 850px) {
+  #archive {
+    height: calc(100dvh - 57px);
+  }
+  #feature {
+    min-height: calc(100dvh - 57px);
+  }
+  #archive .timeBar {
+    padding: 14px 15px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .timeBar .eyebrow {
+    font-size: 9px;
+  }
+  .timeBar h1 {
+    font-size: 23px;
+  }
+  .timeSettings {
+    width: 100%;
+    gap: 6px;
+    justify-content: space-between;
+  }
+  .timeSettings label {
+    height: 38px;
+    min-width: 0;
+    flex: 1;
+    padding: 0 6px;
+    margin: 0;
+  }
+  #archive select {
+    width: 100%;
+    min-width: 0;
+    font-size: 12px;
+  }
+  .segmented button {
+    white-space: nowrap;
+    font-size: 11px;
+    padding: 8px;
+  }
+  .segmented button svg.lucide {
+    display: none;
+  }
+  .timeStamp {
+    top: 12px;
+    padding: 7px 9px;
+    font-size: 12px;
+  }
+  .timeStamp.left {
+    left: 12px;
+  }
+  .timeStamp.right {
+    right: 12px;
+  }
+  .timeStamp small {
+    font-size: 9px;
+  }
+  #timeInfo {
+    left: 12px;
+    font-size: 10px;
+    padding: 8px;
+    bottom: 29px;
+    max-width: 70%;
+  }
+  #timeInfo span:last-child {
+    display: none;
+  }
+  #timeTools {
+    right: 10px;
+    bottom: 30px;
+  }
+  #archive #timeTools button {
+    width: 29px;
+    height: 29px;
+  }
+  #timeStrip {
+    display: grid;
+    padding: 12px 12px 17px;
+    gap: 10px;
+  }
+  #frames {
+    gap: 4px;
+  }
+  #frames button {
+    height: 56px;
+    padding: 5px 2px;
+    justify-content: center;
+    border-radius: 8px;
+  }
+  #frames button span {
+    font-size: 12px;
+  }
+  .timeControl button[data-tm="play"] {
+    width: 36px;
+    height: 36px;
+  }
+  .timeControl > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 1;
+  }
+  .timeControl small {
+    font-size: 10px;
+  }
+  .timeControl button[data-tm="mode"] {
+    font-size: 12px;
+  }
+  body header {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+  .actions .library {
+    display: none;
+  }
+  body.featureOpen header .logo {
+    flex: 1;
+  }
+}
+@media (max-width: 380px) {
+  .segmented button {
+    font-size: 10px;
+    padding: 8px 5px;
+  }
+  .timeSettings label .lucide {
+    display: none;
+  }
+}
+
+#mobileViews {
+  display: none;
+}
+#twin.studio {
+  --pane: clamp(345px, 27vw, 396px);
+}
+.studio #twScroll > section {
+  display: none;
+}
+.studio .transectStart {
+  display: none;
+}
+.studio .expandTw {
+  margin-left: auto;
+}
+.studio #twinHeading {
+  padding-block: 13px;
+}
+.studio #planTitle {
+  font-size: 23px;
+}
+.studio #eventPanel {
+  padding-block: 14px;
+}
+#eventWidget,
+#eventMessage {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  top: 21px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px;
+  white-space: nowrap;
+  gap: 4px;
+  font-size: 12px;
+}
+#eventWidget button,
+.eventLinks button,
+#briefBox button {
+  font-size: 12px;
+  padding: 9px;
+  gap: 6px;
+}
+#eventWidget span {
+  color: var(--muted);
+}
+#eventWidget b {
+  padding: 0 8px;
+}
+#eventMessage {
+  background: #14352ee0;
+  color: white;
+  top: auto;
+  bottom: 31px;
+  pointer-events: none;
+  padding: 8px 11px;
+  border-radius: 7px;
+  bottom: 97px;
+  max-width: 62%;
+  white-space: normal;
+  text-align: center;
+}
+.studio #readout {
+  top: 82px;
+}
+.studio #twKey {
+  display: none;
+}
+.studio #groundScale {
+  bottom: 81px;
+}
+.studioHead {
+  margin: 15px 0 10px;
+}
+#studioTotals {
+  background: #f1f6ec;
+  padding: 13px;
+  margin: 0 -5px;
+  border-radius: 13px;
+  border: 1px solid #e0ebd8;
+}
+.unitGrid,
+#eventFields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.unitGrid {
+  margin: 10px 0;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.unitGrid div {
+  font-size: 11px;
+  color: #395449;
+  white-space: nowrap;
+}
+.unitGrid i {
+  height: 8px;
+  width: 8px;
+  display: inline-block;
+  border-radius: 2px;
+  margin-right: 4px;
+  box-shadow: 0 0 0 1px #16394235;
+}
+.unitGrid strong {
+  display: block;
+  color: var(--ink);
+  font: 780 19px Manrope;
+}
+.unitGrid small {
+  font: 500 11px Inter;
+  color: var(--muted);
+}
+.studioHint,
+#fitNotice,
+.eventAssumptions p,
+#briefBox small,
+#briefResult {
+  font-size: 11.5px;
+  color: #53665f;
+  line-height: 1.5;
+}
+#eventPanel .ready.partial {
+  background: #fff2db;
+  color: #884812;
+}
+#eventPanel label {
+  font-weight: 570;
+  font-size: 12px;
+  display: block;
+  margin: 0;
+}
+#eventPanel input,
+#brief {
+  display: block;
+  border: 1px solid #cfdcd6;
+  padding: 8px 9px;
+  border-radius: 8px;
+  width: 100%;
+  font: 540 14px Inter;
+  color: #143830;
+  margin: 5px 0 0;
+  background: white;
+}
+#brief {
+  font: 13px/1.5 Inter;
+  resize: vertical;
+}
+#briefBox {
+  background: #f4f7f3;
+  padding: 12px;
+  border-radius: 10px;
+  margin-bottom: 10px;
+}
+#briefBox button {
+  background: #d9f0ce;
+  margin-top: 5px;
+}
+#templates {
+  display: flex;
+  background: #eef2ee;
+  padding: 4px;
+  border-radius: 10px;
+  gap: 3px;
+  margin-bottom: 11px;
+}
+#templates button {
+  flex: auto;
+  font-size: 11.5px;
+  padding: 8px 4px;
+}
+#templates .chosen {
+  background: white;
+  box-shadow: 0 1px 5px #1835301c;
+}
+#fitNotice {
+  margin: 14px 0;
+}
+.eventAssumptions summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 12px;
+  padding: 6px 0;
+}
+.eventAssumptions {
+  border-block: 1px solid var(--line);
+  padding: 5px 0;
+}
+#eventPanel .eventLinks {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 6px;
+}
+#eventPanel .eventLinks button {
+  color: #196044;
+}
+#eventPanel .eventLinks button:last-child {
+  color: #914324;
+}
+.sceneLoading {
+  padding-top: 22px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+@media (max-width: 1150px) {
+  #eventWidget {
+    top: 74px;
+  }
+  .studio #readout {
+    top: 129px;
+  }
+  #eventMessage {
+    bottom: 150px;
+  }
+  #eventWidget span {
+    display: none;
+  }
+}
+@media (max-width: 850px) {
+  #mobileViews {
+    display: flex;
+    background: var(--shell);
+    gap: 0;
+    justify-content: space-evenly;
+    height: 39px;
+  }
+  #mobileViews button {
+    padding: 6px 4px 10px;
+    color: #bcd5cb;
+    font-size: 12px;
+    border-radius: 0;
+    border-bottom: 3px solid transparent;
+    white-space: nowrap;
+  }
+  #mobileViews button.selected {
+    border-bottom-color: var(--lime);
+    color: var(--lime);
+  }
+  #mobileViews button:hover {
+    background: #ffffff0b;
+  }
+  #archive {
+    height: calc(100dvh - 96px);
+  }
+  #feature {
+    min-height: calc(100dvh - 96px);
+  }
+  .studio #world {
+    height: 52dvh;
+    min-height: 390px;
+  }
+  .studio.expanded #world {
+    height: 100%;
+  }
+  .studio #twinAction {
+    position: sticky;
+    bottom: 0;
+    background: #fff;
+    box-shadow: 0 -8px 20px #163c3110;
+  }
+  #eventWidget {
+    top: 58px;
+  }
+  #eventMessage {
+    bottom: 135px;
+    left: 12px;
+    transform: none;
+    max-width: 78%;
+    font-size: 11px;
+  }
+  .studio #groundScale {
+    bottom: 104px;
+  }
+}
+@media (max-width: 600px) {
+  #eventWidget {
+    top: 97px;
+    left: 10px;
+    transform: none;
+  }
+  #eventWidget button {
+    padding: 5px 7px;
+    font-size: 11px;
+  }
+  .studio #readout {
+    display: none;
+  }
+  #eventMessage {
+    bottom: 125px;
+  }
+}
+@media (max-width: 380px) {
+  #mobileViews button {
+    font-size: 10px;
+  }
+}
+
+.tryChallenge {
+  width: 100%;
+  background: #e8f5ce;
+  color: #164835;
+  font-weight: 680;
+  gap: 10px;
+  justify-content: flex-start;
+  padding: 12px 14px;
+  margin: 12px 0 0;
+}
+.tryChallenge:hover {
+  background: var(--lime);
+}
+.tryChallenge .lucide:last-child {
+  margin-left: auto;
+}
+#timeInfo,
+.timeStamp {
+  z-index: 3;
+}
+@media (max-width: 380px) {
+  #eventWidget button {
+    padding: 6px;
+    gap: 3px;
+  }
+  #eventWidget button svg {
+    width: 14px;
+  }
+}
+.vegDelta {
+  display: block;
+  color: var(--lime);
+  margin-bottom: 5px;
+  font-size: 1.04em;
+  font-variant-numeric: tabular-nums;
+}

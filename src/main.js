@@ -2,6 +2,10 @@ import { openTwin, demCredit } from "./twin.js";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "./style.css";
+import "./new.css";
+import { mountChallenge } from "./challenge.js";
+import { timeMachine } from "./archive.js";
+import { layoutGeoJSON } from "./layout.js";
 import {
   createIcons,
   Box,
@@ -69,6 +73,23 @@ import {
   LogOut,
   LockKeyhole,
   PanelRight,
+  History,
+  Tent,
+  Sparkles,
+  Play,
+  Pause,
+  Columns2,
+  Image,
+  Shuffle,
+  Car,
+  Users,
+  ChevronLeft,
+  Eye,
+  EyeOff,
+  Move3d,
+  TreePine,
+  MapPinned,
+  RotateCcw,
 } from "lucide";
 const icons = {
   Box,
@@ -136,6 +157,23 @@ const icons = {
   LogOut,
   LockKeyhole,
   PanelRight,
+  History,
+  Tent,
+  Sparkles,
+  Play,
+  Pause,
+  Columns2,
+  Image,
+  Shuffle,
+  Car,
+  Users,
+  ChevronLeft,
+  Eye,
+  EyeOff,
+  Move3d,
+  TreePine,
+  MapPinned,
+  RotateCcw,
 };
 const $ = (id) => document.getElementById(id),
   icon = (name) => '<i data-lucide="' + name + '"></i>',
@@ -618,6 +656,7 @@ async function finish() {
       state[selected] = r;
       delete state.checks[selected];
       state.example = false;
+      if (selected === "A") delete state.origin;
       if (selected === "A") {
         state.B = null;
         delete state.checks.B;
@@ -646,6 +685,7 @@ function setNew(r, name) {
     exclude: [],
     name: name || nameAround(r.center),
     example: false,
+    origin: undefined,
     checks: {},
   };
   selected = "A";
@@ -800,6 +840,13 @@ function overview(r, check) {
         r.perimeter < 1000 ? "m" : "km",
       ],
     ) +
+    (state.example && !state.origin && !state.B
+      ? '<button class="tryChallenge" data-act="challenge">' +
+        icon("sparkles") +
+        "Take the Liwa Challenge" +
+        icon("arrow-right") +
+        "</button>"
+      : "") +
     '<div class="row"><h2>Land cover</h2><button data-act="sources" class="subtle" aria-label="Land cover method">' +
     icon("info") +
     '</button></div><div class="stack">' +
@@ -1029,6 +1076,24 @@ function guide() {
   modal(
     "Explore Darb Earth",
     "<p>Find a place for an event in Al Dhafra with less disturbance to mapped vegetation.</p><h3>1. Compare locations</h3><p>Start with the Liwa example and choose <b>Find an alternative</b>. Compare the two sites and see how much vegetation each covers.</p><h3>2. Check for sensitive habitats</h3><p>Open <b>Habitats</b> to check agency records. Even a site with little mapped vegetation can overlap a sensitive dune habitat.</p><h3>3. Inspect the terrain</h3><p>Open <b>3D Twin</b> to compare slopes, turn on contours or draw an elevation profile.</p><small>Sites are illustrative. Your plans are saved in this browser. Use public locations only. Analysis sends outlines to this server. Agency checks share the selected boundary with EAD on request.</small>" +
+      action(
+        "challenge",
+        "sparkles",
+        "Take the Liwa Challenge",
+        "Pick a site and uncover a habitat conflict",
+      ) +
+      action(
+        "event",
+        "tent",
+        "Plan in 3D",
+        "Place tents, parking and refill points",
+      ) +
+      action(
+        "time",
+        "history",
+        "Satellite time machine",
+        "Compare six dates across Al Dhafra",
+      ) +
       action("sample", "map-pin", "Open Liwa example") +
       action("close", "arrow-right", "Continue exploring"),
   );
@@ -1065,7 +1130,7 @@ async function save(copy = false) {
         updated: snapshot.updated,
         revision: snapshot.revision,
       });
-      if (endTwin) $("planTitle").textContent = state.name;
+      if (endTwin && $("planTitle")) $("planTitle").textContent = state.name;
       else render();
     }
     toast("Saved in My plans on this browser.");
@@ -1155,7 +1220,7 @@ async function loadPlan(i) {
   if (!proceed()) return;
   const item = displayedPlans[i];
   const plan = item;
-  if (endTwin) closeTwin();
+  showView("planner");
   state = plan;
   selected = "A";
   tab = "overview";
@@ -1178,7 +1243,7 @@ async function startPlanner() {
   changeMap("sat");
   await sample();
   if (!state.A) throw Error("Unable to read environmental data.");
-  if (location.hash === "#twin") viewTwin();
+  route();
 }
 async function boot() {
   try {
@@ -1197,7 +1262,7 @@ async function boot() {
 function sources() {
   modal(
     "Data sources",
-    '<h3>3D surface · Copernicus GLO-30</h3><p><a href="https://registry.opendata.aws/copernicus-dem/" target="_blank">Copernicus DEM 2021 release</a>, mainly 2011–2015 observations. The nominal 30 m surface model includes trees and structures, with heights relative to EGM2008. Resampled for display. Solar lighting and vertical exaggeration are illustrative. Weather comes from <a href="https://open-meteo.com/" target="_blank">Open-Meteo</a> (CC BY 4.0) when requested.</p><small>' +
+    '<h3>Satellite time machine</h3><p>36 Sentinel-2 Level 2A scenes across six 6.4 km windows. Contains modified Copernicus Sentinel data (2018, 2020, 2022, 2024, 2025, 2026). See Scene details for acquisition IDs, dates and classification limits.</p><h3>3D surface · Copernicus GLO-30</h3><p><a href="https://registry.opendata.aws/copernicus-dem/" target="_blank">Copernicus DEM 2021 release</a>, mainly 2011–2015 observations. The nominal 30 m surface model includes trees and structures, with heights relative to EGM2008. Resampled for display. Solar lighting and vertical exaggeration are illustrative. Weather comes from <a href="https://open-meteo.com/" target="_blank">Open-Meteo</a> (CC BY 4.0) when requested.</p><small>' +
       demCredit +
       '</small><h3>Buildings · Microsoft</h3><p><a href="https://github.com/microsoft/GlobalMLBuildingFootprints" target="_blank">Global ML Building Footprints</a> from the UAE extract, under <a href="https://cdla.dev/permissive-2-0/">CDLA Permissive 2.0</a>. Outlines are machine detections and may be incomplete or outdated. The twin uses a uniform 4 m display height. Terrain measurements exclude these extrusions.</p><h3>Land cover · 2021</h3><p><a href="https://esa-worldcover.org/en/data-access" target="_blank">ESA WorldCover v200</a> at nominal 10 m resolution. Four local tiles cover the regional study window, which is not an administrative boundary. Data were reprojected to a metric grid and grouped into six classes. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>.</p><h3>Sentinel-2 · 6 December 2026</h3><p>Two 4.2 × 2.8 km windows around Liwa and Al Mirfa add a 20 m <a href="https://registry.opendata.aws/sentinel-2-l2a-cogs/" target="_blank">scene mask</a>. It flags extra vegetation, water and uncertain pixels. Current coverage of site ' +
       selected +
@@ -1224,6 +1289,7 @@ function geojson() {
           geometry: { type: "Polygon", coordinates: [[...ring, ring[0]]] },
           properties: {
             name: state.name,
+            event_layout: r.layout || undefined,
             role,
             area_m2: r.area,
             perimeter_m: r.perimeter,
@@ -1451,8 +1517,109 @@ async function sample() {
     fit();
   });
 }
-let endTwin = null;
-function viewTwin() {
+let endTwin = null,
+  feature = null,
+  view = "planner",
+  sequence = 0;
+const progress = { step: 0, choice: 0, active: 0 };
+const viewIds = ["planner", "twin", "event", "time", "challenge"];
+function route() {
+  const key = location.hash.slice(1);
+  showView(viewIds.includes(key) ? key : "planner");
+}
+function markView(key) {
+  view = key;
+  document.body.dataset.view = key;
+  document
+    .querySelectorAll("nav [data-act],#mobileViews [data-act]")
+    .forEach((b) => {
+      b.classList.toggle("selected", b.dataset.act === key);
+      if (b.dataset.act === key) b.setAttribute("aria-current", "page");
+      else b.removeAttribute("aria-current");
+    });
+  const hash = key === "planner" ? "" : "#" + key;
+  if (location.hash !== hash)
+    history.replaceState(null, "", location.pathname + location.search + hash);
+}
+function exitFeature() {
+  ++sequence;
+  feature?.();
+  feature = null;
+  $("feature").hidden = true;
+  $("feature").replaceChildren();
+  document.body.classList.remove("featureOpen");
+}
+async function showView(key) {
+  if (busy || !state.A) return;
+  if (mode !== "pan")
+    return toast("Finish drawing or cancel before changing views.");
+  close();
+  if (endTwin) closeTwin();
+  exitFeature();
+  markView(key);
+  window.scrollTo(0, 0);
+  if (key === "planner") {
+    map.invalidateSize();
+    if (locationPin == null) fit();
+    return;
+  }
+  if (key === "twin" || key === "event") return viewTwin(key === "event");
+  const ticket = sequence;
+  document.body.classList.add("featureOpen");
+  $("feature").hidden = false;
+  $("feature").innerHTML =
+    '<div id="featureBusy" role="status">Opening ' +
+    (key === "time" ? "satellite archive" : "Liwa Challenge") +
+    "…</div>";
+  try {
+    const res = await fetch(
+      key === "time" ? "/archive/index.json" : "/liwa.json",
+      { signal: AbortSignal.timeout(30000) },
+    );
+    if (!res.ok) throw Error();
+    const data = await res.json();
+    if (ticket !== sequence) return;
+    const root = document.createElement("div");
+    $("feature").replaceChildren(root);
+    feature =
+      key === "time"
+        ? timeMachine(root, data, state[selected], ink)
+        : mountChallenge(
+            root,
+            data,
+            async (site, letter) => {
+              if (!proceed()) return;
+              try {
+                const a = await api({ coords: site.coords });
+                if (ticket !== sequence) return;
+                setNew(a, "Liwa · Site " + letter);
+                state.example = true;
+                state.origin = letter;
+                dirty = false;
+                state.checks.A = {
+                  counts: site.counts,
+                  time: Date.parse(site.time),
+                };
+                shapes();
+                render();
+                showView("event");
+              } catch (err) {
+                modal("Unable to open site", "<p>" + esc(err.message) + "</p>");
+              }
+            },
+            progress,
+          );
+  } catch (e) {
+    if (sequence !== ticket) return;
+    console.error(e);
+    $("feature").innerHTML =
+      '<div id="featureBusy"><button class="green" data-act="' +
+      key +
+      '">Could not load view · Retry</button></div>';
+  }
+}
+window.addEventListener("hashchange", route);
+function viewTwin(studio = false) {
   if (endTwin || busy || !state.A) return;
   if (mode !== "pan")
     return toast("Finish your outline before opening the 3D twin.");
@@ -1461,8 +1628,12 @@ function viewTwin() {
   document
     .querySelector('nav [data-act="planner"]')
     .classList.remove("selected");
-  document.querySelector('nav [data-act="twin"]').classList.add("selected");
+  markView(studio ? "event" : "twin");
   endTwin = openTwin({
+    studio,
+    changed: () => {
+      dirty = true;
+    },
     state,
     selected,
     api,
@@ -1479,6 +1650,7 @@ function closeTwin(comparePlans = false) {
   $("stage").append($("toast"));
   endTwin();
   endTwin = null;
+  markView("planner");
   document.body.classList.remove("in3d");
   document.querySelector('nav [data-act="planner"]').classList.add("selected");
   document.querySelector('nav [data-act="twin"]').classList.remove("selected");
@@ -1504,7 +1676,24 @@ function act(id) {
     close();
     return save(true);
   }
-  if (id === "twin") return viewTwin();
+  if (viewIds.includes(id)) return showView(id);
+  if (id === "layoutFile") {
+    close();
+    const layout = state[selected].layout;
+    if (!layout) return;
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(
+      new Blob([JSON.stringify(layoutGeoJSON(layout), null, 2)], {
+        type: "application/geo+json",
+      }),
+    );
+    link.download = "Darb-Earth-layout.geojson";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 3000);
+    return;
+  }
+  if (view !== "planner" && ["new", "sample", "import"].includes(id))
+    showView("planner");
   if (endTwin && ["planner", "import", "new", "sample"].includes(id))
     closeTwin();
   if (
@@ -1661,12 +1850,20 @@ function act(id) {
   if (id === "exports")
     return modal(
       "Export plan",
-      action(
-        "download",
-        "file-json",
-        "GeoJSON",
-        "Footprints, exclusions and assessment results",
-      ) +
+      (state[selected].layout
+        ? action(
+            "layoutFile",
+            "tent",
+            "3D event layout",
+            "Individual structures and guide links · GeoJSON",
+          )
+        : "") +
+        action(
+          "download",
+          "file-json",
+          "GeoJSON",
+          "Footprints, exclusions and assessment results",
+        ) +
         action(
           "print",
           "printer",
@@ -1713,16 +1910,23 @@ function act(id) {
   }
   if (["exclude", "edit", "move"].includes(id)) return modeSet(id);
 }
+document.addEventListener("exportlayout", () => act("layoutFile"));
 document.addEventListener("click", (e) => {
   if (!e.target.closest("#searchBox")) $("suggest").hidden = true;
   let b = e.target.closest("button[data-act]");
   if (b && !b.disabled) act(b.dataset.act);
 });
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !$("dialog").open) {
+  if (
+    e.key === "Escape" &&
+    !$("dialog").open &&
+    !document.querySelector("#timeSources[open]") &&
+    !$("feature").firstElementChild?.shadowRoot?.querySelector("dialog[open]")
+  ) {
     if (endTwin && $("twin").classList.contains("expanded"))
       return $("twin").querySelector("[data-model=expand]").click();
     if (endTwin) return closeTwin();
+    if (view !== "planner") return showView("planner");
     $("suggest").hidden = true;
     if (mode !== "pan" && !busy) modeSet("pan");
   }

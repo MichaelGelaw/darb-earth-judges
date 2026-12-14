@@ -1,3 +1,4 @@
+import { eventStudio } from "./studio.js";
 import { createSurface } from "./surface.js";
 import "./twin.css";
 const get = (s) => document.getElementById(s);
@@ -19,8 +20,18 @@ const dot = (color, label) =>
   '<span><i style="background:' + color + '"></i>' + label + "</span>";
 export const demCredit =
   "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.";
-export function openTwin({ state, selected, api, ink, onSelect, leave }) {
+export function openTwin({
+  studio,
+  changed,
+  state,
+  selected,
+  api,
+  ink,
+  onSelect,
+  leave,
+}) {
   const el = get("twin");
+  let editor;
   let idx = selected === "B" ? 1 : 0,
     data,
     model,
@@ -28,12 +39,14 @@ export function openTwin({ state, selected, api, ink, onSelect, leave }) {
     wx = [],
     loadingWeather = false;
   el.hidden = false;
+  el.classList.toggle("studio", studio);
   el.innerHTML = `<div id="world">
  <div id="mesh"></div>
  <div class="twTop"><button class="float toMap" data-model="leave"><i data-lucide="arrow-left"></i> 2D planner</button>
  <button class="float transectStart" data-model="measure"><i data-lucide="route"></i><span>Elevation profile</span></button><button class="float expandTw" data-model="expand" title="Expand scene" aria-label="Expand scene"><i data-lucide="maximize-2"></i></button><div class="float orientation"><span id="north">↑</span>N</div></div>
  <div class="float presets" aria-label="Camera views"><button data-model="focus"><i data-lucide="focus"></i>Site</button><button data-model="top"><i data-lucide="view"></i>Top</button><button data-model="low"><i data-lucide="mountain"></i>Low</button><button data-model="wide"><i data-lucide="globe-2"></i>Wide</button></div>
  <div id="groundScale"></div>
+ <div id="eventWidget" class="float" hidden></div><div id="eventMessage" hidden></div>
  <div id="readout" class="float" hidden></div>
  <div id="twinZoom" class="float">${button("reset", "Reset camera", "scan")}${button("zoomin", "Zoom in", "plus")}${button("zoomout", "Zoom out", "minus")}</div>
  <div class="bottomTw"><div id="twLayer" class="float"><button data-model="satellite" class="chosen">Satellite</button><button data-model="height">Elevation</button><button data-model="slope">Slope</button><button data-model="cover">Land cover</button></div>
@@ -43,7 +56,7 @@ export function openTwin({ state, selected, api, ink, onSelect, leave }) {
  </div>
  <aside class="modelPanel"><div id="twinHeading"><div class="row"><span class="eyebrow">3D terrain twin</span><div id="pinSwitch"></div></div><h1 id="planTitle"></h1>
  <div id="sizeInfo"></div></div>
- <div id="twScroll">
+ <div id="twScroll"><div id="eventPanel" hidden></div>
  <section id="terrainStats"></section>
  <section id="settings3d"><h2>Scene layers</h2>
  <label class="overlay3"><i data-lucide="building-2"></i> Buildings <input type="checkbox" id="showBuildings" checked></label>
@@ -62,6 +75,30 @@ export function openTwin({ state, selected, api, ink, onSelect, leave }) {
   ctrl.innerHTML = state.B
     ? 'Compare plans in 2D <i data-lucide="arrow-right"></i>'
     : 'Find an alternative in 2D <i data-lucide="arrow-right"></i>';
+  if (studio) {
+    get("twinHeading").querySelector(".eyebrow").textContent =
+      "3D Event studio";
+    get("eventPanel").hidden = false;
+    get("twinAction").innerHTML =
+      '<button id="eventGenerate" class="green wide" data-studio="generate" disabled>Preparing site…</button>';
+  }
+  function loadEditor() {
+    if (!model) return;
+    if (studio) {
+      editor?.dispose();
+      get("twScroll").scrollTop = 0;
+      editor = eventStudio(el, data, model, state, idx, ink, changed);
+    } else {
+      const lay = state[idx ? "B" : "A"].layout;
+      if (
+        lay?.items?.length &&
+        lay.width === data.width &&
+        lay.merc.every((v, i) => Math.abs(data.merc[i] - v) < 1e-10)
+      )
+        model.showPlan(lay);
+      else model.showPlan(null);
+    }
+  }
   function renderWeather() {
     const v = wx[idx];
     get("conditions").innerHTML =
@@ -112,7 +149,9 @@ export function openTwin({ state, selected, api, ink, onSelect, leave }) {
         '">Site A</button><button data-model="B" class="' +
         (idx ? "on" : "") +
         '">Site B</button></div>'
-      : '<span class="ready">Site A</span>';
+      : '<span class="ready">' +
+        (state.origin ? "Selected site" : "Site A") +
+        "</span>";
     get("sizeInfo").textContent =
       num(r.area / 10000, 2) +
       " ha footprint" +
@@ -193,6 +232,7 @@ export function openTwin({ state, selected, api, ink, onSelect, leave }) {
     onSelect(i ? "B" : "A");
     model?.select(idx);
     renderSite();
+    loadEditor();
   }
   const names = ["satellite", "height", "slope", "cover"];
   function legend(layer, lo, hi, message, info) {
@@ -378,6 +418,7 @@ export function openTwin({ state, selected, api, ink, onSelect, leave }) {
       model = createSurface(get("mesh"), d, {
         select,
         active: idx,
+        edit: (...args) => editor?.edit(...args),
         hover,
         profile,
         legend,
@@ -395,12 +436,14 @@ export function openTwin({ state, selected, api, ink, onSelect, leave }) {
       renderSite();
       model.exaggerate(+get("relief").value);
       model.lighting(+get("light").value);
+      loadEditor();
     })
     .catch((e) => {
       if (!closed) failure(e);
     });
   return () => {
     closed = true;
+    editor?.dispose();
     model?.dispose();
     el.onclick = null;
     el.classList.remove("expanded");

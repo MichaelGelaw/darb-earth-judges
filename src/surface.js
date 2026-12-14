@@ -1,3 +1,4 @@
+import { venueGeometry, paintPlan } from "./venue.js";
 import { stream, contours, buildingGeometry } from "./detail.js";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -161,6 +162,29 @@ export function createSurface(host, data, api) {
   });
   const ground = new T.Mesh(geometry, material);
   scene.add(ground);
+  let plan = null,
+    venue = null,
+    chosen = -1;
+  function clearVenue() {
+    if (!venue) return;
+    scene.remove(venue);
+    venue.geometry.dispose();
+    venue.material.dispose();
+    venue = null;
+  }
+  function rebuild() {
+    clearVenue();
+    if (plan?.items?.length) {
+      venue = venueGeometry(
+        plan,
+        (x, y) =>
+          ((sample(data, x / data.width, y / data.width) - mid) * factor) /
+          data.width,
+        chosen,
+      );
+      scene.add(venue);
+    }
+  }
   const buildings = buildingGeometry(data, sample, mid);
   scene.add(buildings.mesh);
   buildings.tint(active);
@@ -304,6 +328,7 @@ export function createSurface(host, data, api) {
       ctx.strokeStyle = layer === "satellite" ? "#fff7d5a0" : "#16392886";
       ctx.stroke(lines);
     }
+    if (plan) paintPlan(ctx, plan, sun.position, chosen);
     ctx.scale(1 / size, 1 / size);
     const pen = box.w * 1.35;
     function mark(points, color, alpha, stroke, dashes) {
@@ -328,15 +353,21 @@ export function createSurface(host, data, api) {
       ctx.restore();
     }
     for (const poly of data.exclude) mark(poly, "#ff9691", "83", 5, [14, 10]);
-    data.sites.forEach((s, i) =>
-      mark(
-        s.points,
-        i ? "#7eefff" : "#e2ff71",
-        active === i ? "23" : "17",
-        i === active ? 5.5 : 4,
-        i === active ? [] : [22, 14],
-      ),
-    );
+    data.sites
+      .slice(0, data.count ?? data.sites.length)
+      .forEach((s, i) =>
+        mark(
+          s.points,
+          data.count
+            ? ["#c8edff", data.checked ? "#ff9965" : "#fff193", "#c7ff67"][i]
+            : i
+              ? "#7eefff"
+              : "#e2ff71",
+          active === i ? "32" : "17",
+          i === active ? 5.5 : 4,
+          i === active ? [] : [22, 14],
+        ),
+      );
     if (trace.length) {
       ctx.save();
       const path = () => {
@@ -375,6 +406,7 @@ export function createSurface(host, data, api) {
   function exaggerate(x) {
     factor = x;
     buildings.scale(factor);
+    rebuild();
     const pos = geometry.attributes.position;
     for (let i = 0; i < data.z.length; i++) pos.setY(i, position(i));
     pos.needsUpdate = true;
@@ -436,9 +468,12 @@ export function createSurface(host, data, api) {
         pixels,
         windowBox,
         buildings.mesh,
+        venue,
       );
     }
     pins.forEach((e, i) => {
+      e.hidden = !!plan || i >= (data.count ?? data.sites.length);
+      if (e.hidden) return;
       const q = project(...data.sites[i].center);
       e.style.left = (q.x + 1) * 50 + "%";
       e.style.top = (1 - q.y) * 50 + "%";
@@ -516,8 +551,51 @@ export function createSurface(host, data, api) {
     cameraMoved();
     refreshView();
   }
+  let flight = 0;
+  function frameSites(smooth = true, one = false) {
+    cancelAnimationFrame(flight);
+    const sites = one ? [data.sites[active]] : data.sites.slice(0, data.count);
+    const points = sites.flatMap((s) => s.points);
+    const minX = Math.min(...points.map((x) => x[0])),
+      maxX = Math.max(...points.map((x) => x[0]));
+    const minY = Math.min(...points.map((x) => x[1])),
+      maxY = Math.max(...points.map((x) => x[1]));
+    const x = (minX + maxX) / 2 - 0.5,
+      z = (minY + maxY) / 2 - 0.5;
+    const from = controls.target.clone(),
+      old = camera.position.clone().sub(from);
+    const dir = new T.Vector3(-0.69, 2.42, 2.7);
+    const start = camera.zoom;
+    const spanX = (maxX - minX) * 0.99 + (maxY - minY) * 0.25;
+    const spanY = ((maxX - minX) * 0.25 + (maxY - minY) * 0.99) * 0.67 + 0.012;
+    const zoom = Math.min(
+      (2 * camera.right) / (spanX * 1.27),
+      (2 * camera.top) / (spanY * 1.52),
+      controls.maxZoom,
+    );
+    let t0 = performance.now(),
+      ms =
+        smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? 960
+          : 0;
+    function step(t) {
+      const progress = ms ? clamp((t - t0) / ms, 0, 1) : 1;
+      const f = progress * progress * (3 - 2 * progress);
+      controls.target.copy(from).lerp(new T.Vector3(x, 0, z), f);
+      camera.position.copy(old).lerp(dir, f).add(controls.target);
+      camera.zoom = start + (zoom - start) * f;
+      camera.updateProjectionMatrix();
+      controls.update();
+      cameraMoved();
+      if (progress < 1) flight = requestAnimationFrame(step);
+      else refreshView();
+    }
+    step(t0);
+  }
+  controls.addEventListener("start", () => cancelAnimationFrame(flight));
   function reset() {
-    preset("home");
+    if (data.count) frameSites(false);
+    else preset("home");
   }
   function rotate(x, y = 0) {
     const v = new T.Spherical().setFromVector3(
@@ -578,6 +656,15 @@ export function createSurface(host, data, api) {
       (Math.atan(Math.sinh(Math.PI * (1 - 2 * (my + (1 - y) * span)))) * 180) /
         Math.PI,
     );
+    if (place && !measuring && plan) {
+      const object = venue && ray.intersectObject(venue)[0];
+      api.edit(
+        x * data.width,
+        (1 - y) * data.width,
+        object ? venue.userData.items[object.faceIndex] : -1,
+      );
+      return;
+    }
     if (place && measuring) {
       if (
         trace.length === 1 &&
@@ -673,6 +760,35 @@ export function createSurface(host, data, api) {
   changeLayer("satellite");
   return {
     reset,
+    frameSites,
+    showPlan(layout, id = -1) {
+      plan = layout;
+      chosen = id;
+      rebuild();
+      updateMap();
+    },
+    grade: (u, v) => sample(data, u, v, grades),
+    inspectVenue() {
+      if (!plan?.items?.length) return;
+      const feature = plan.items[Math.max(0, chosen)];
+      const x = feature.x / data.width,
+        z = feature.y / data.width;
+      controls.target.set(
+        x - 0.5,
+        ((sample(data, x, z) - mid) * factor) / data.width,
+        z - 0.5,
+      );
+      camera.position.set(0.65, 1.25, 2.6).add(controls.target);
+      camera.zoom = clamp(
+        (2 * Math.min(camera.right, camera.top) * data.width) / 135,
+        1,
+        controls.maxZoom,
+      );
+      camera.updateProjectionMatrix();
+      controls.update();
+      cameraMoved();
+      refreshView();
+    },
     preset,
     contours(on) {
       showContours = on;
@@ -695,6 +811,8 @@ export function createSurface(host, data, api) {
     },
     dispose() {
       closed = true;
+      clearVenue();
+      cancelAnimationFrame(flight);
       clearTimeout(updateTimer);
       tiles.dispose();
       buildings.mesh.geometry.dispose();
@@ -719,7 +837,17 @@ export function createSurface(host, data, api) {
 
 // Software rasterizer for desktop webviews without WebGL2. Same triangles,
 // orthographic camera, texture and depth test with simpler diffuse shading.
-function rasterFallback(el, terrain, skirts, camera, sun, tex, box, buildings) {
+function rasterFallback(
+  el,
+  terrain,
+  skirts,
+  camera,
+  sun,
+  tex,
+  box,
+  buildings,
+  venue,
+) {
   const ctx = el.getContext("2d"),
     w = el.width,
     h = el.height;
@@ -824,5 +952,6 @@ function rasterFallback(el, terrain, skirts, camera, sun, tex, box, buildings) {
   draw(skirts, false);
   draw(terrain, true);
   if (buildings.visible) draw(buildings.geometry, false);
+  if (venue) draw(venue.geometry, false);
   ctx.putImageData(out, 0, 0);
 }
