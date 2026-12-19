@@ -42,19 +42,19 @@ export function openTwin({
   el.classList.toggle("studio", studio);
   el.innerHTML = `<div id="world">
  <div id="mesh"></div>
- <div class="twTop"><button class="float toMap" data-model="leave"><i data-lucide="arrow-left"></i> 2D planner</button>
+ <div class="twTop"><div class="float modeSwitch" aria-label="3D Studio mode"><button data-act="twin" class="${studio ? "" : "active"}">Terrain</button><button data-act="event" class="${studio ? "active" : ""}">Event</button></div>
  <button class="float transectStart" data-model="measure"><i data-lucide="route"></i><span>Elevation profile</span></button><button class="float expandTw" data-model="expand" title="Expand scene" aria-label="Expand scene"><i data-lucide="maximize-2"></i></button><div class="float orientation"><span id="north">↑</span>N</div></div>
- <div class="float presets" aria-label="Camera views"><button data-model="focus"><i data-lucide="focus"></i>Site</button><button data-model="top"><i data-lucide="view"></i>Top</button><button data-model="low"><i data-lucide="mountain"></i>Low</button><button data-model="wide"><i data-lucide="globe-2"></i>Wide</button></div>
+ <details class="floating cameras"><summary class="float"><i data-lucide="view"></i>Camera<i data-lucide="chevron-down"></i></summary><div class="float presets" aria-label="Camera views"><button data-model="focus"><i data-lucide="focus"></i>Site</button><button data-model="top"><i data-lucide="view"></i>Top</button><button data-model="low"><i data-lucide="mountain"></i>Low</button><button data-model="wide"><i data-lucide="globe-2"></i>Wide</button></div></details>
  <div id="groundScale"></div>
  <div id="eventWidget" class="float" hidden></div><div id="eventMessage" hidden></div>
  <div id="readout" class="float" hidden></div>
  <div id="twinZoom" class="float">${button("reset", "Reset camera", "scan")}${button("zoomin", "Zoom in", "plus")}${button("zoomout", "Zoom out", "minus")}</div>
- <div class="bottomTw"><div id="twLayer" class="float"><button data-model="satellite" class="chosen">Satellite</button><button data-model="height">Elevation</button><button data-model="slope">Slope</button><button data-model="cover">Land cover</button></div>
+ <div class="bottomTw"><details class="floating surfaces"><summary class="float"><i data-lucide="layers"></i><span id="surfaceName">Satellite</span><i data-lucide="chevron-down"></i></summary><div id="twLayer" class="float"><button data-model="satellite" class="chosen">Satellite</button><button data-model="height">Elevation</button><button data-model="slope">Slope</button><button data-model="cover">Land cover</button></div></details>
  <div id="twKey"></div></div>
  <div id="transect" hidden></div><div id="spin" role="status">Building the surface…</div>
  <div class="credit"><span id="tilesCredit"></span><span id="buildingCredit"></span>Copernicus GLO-30 · <button data-act="sources">Credits</button></div>
  </div>
- <aside class="modelPanel"><div id="twinHeading"><div class="row"><span class="eyebrow">3D terrain twin</span><div id="pinSwitch"></div></div><h1 id="planTitle"></h1>
+ <aside class="modelPanel"><div id="twinHeading"><div class="row"><span class="eyebrow">Al Dhafra · Terrain</span><div id="pinSwitch"></div></div><h1 id="planTitle"></h1>
  <div id="sizeInfo"></div></div>
  <div id="twScroll"><div id="eventPanel" hidden></div>
  <section id="terrainStats"></section>
@@ -62,12 +62,12 @@ export function openTwin({
  <label class="overlay3"><i data-lucide="building-2"></i> Buildings <input type="checkbox" id="showBuildings" checked></label>
  <div id="buildingStatus" class="hint3"></div>
  <label class="overlay3"><i data-lucide="mountain"></i> 10 m contours <input type="checkbox" id="showLines"></label>
- </section><section id="lighting3d"><h2>Terrain & light</h2>
+ </section><section id="lighting3d"><details><summary>Terrain & light</summary>
  <label for="relief">Vertical scale <b id="reliefVal">1.45×</b></label><input id="relief" type="range" min="1" max="4" step="0.05" value="1.45">
  <label for="light">Light direction <b id="lightVal">305°</b></label><input id="light" type="range" min="0" max="360" step="5" value="305">
- <div class="hint3">Drag to orbit · Scroll or pinch to zoom · Right-drag to pan</div></section>
+ <div class="hint3">Drag to orbit · Scroll or pinch to zoom · Right-drag to pan</div></details></section>
  <section id="conditions"></section>
- <section class="twinNote"><b>About this model</b> Amber roofs mark detected footprints touching the selected site. Building heights and shadows are illustrative. Surface elevations include vegetation and structures. Vertical scale and lighting affect the view only. Use the 2D planner to edit a site or verify habitats.</section>
+ <section class="twinNote"><details><summary>About this model</summary> Amber roofs mark detected footprints touching the selected site. Building heights and shadows are illustrative. Surface elevations include vegetation and structures. Vertical scale and lighting affect the view only. Use the 2D planner to edit a site or verify habitats.</details></section>
  </div>
  <div id="twinAction"><button class="green wide" data-model="compare"></button></div></aside>`;
   get("planTitle").textContent = state.name;
@@ -77,7 +77,7 @@ export function openTwin({
     : 'Find an alternative in 2D <i data-lucide="arrow-right"></i>';
   if (studio) {
     get("twinHeading").querySelector(".eyebrow").textContent =
-      "3D Event studio";
+      "Al Dhafra · Event";
     get("eventPanel").hidden = false;
     get("twinAction").innerHTML =
       '<button id="eventGenerate" class="green wide" data-studio="generate" disabled>Preparing site…</button>';
@@ -149,9 +149,7 @@ export function openTwin({
         '">Site A</button><button data-model="B" class="' +
         (idx ? "on" : "") +
         '">Site B</button></div>'
-      : '<span class="ready">' +
-        (state.origin ? "Selected site" : "Site A") +
-        "</span>";
+      : "";
     get("sizeInfo").textContent =
       num(r.area / 10000, 2) +
       " ha footprint" +
@@ -256,6 +254,14 @@ export function openTwin({
       code = num(lo) + ' m <i class="ramp"></i> ' + num(hi) + " m";
     else code = '0° <i class="ramp grade"></i> 25°+';
     get("twKey").innerHTML = msg + code;
+    get("twKey").hidden = layer === "satellite" && !message;
+    const label = {
+      satellite: "Satellite",
+      cover: "Land cover",
+      height: "Elevation",
+      slope: "Slope",
+    }[layer];
+    if (label) get("surfaceName").textContent = label;
     get("tilesCredit").textContent =
       layer === "satellite"
         ? "Imagery © Esri, Maxar, Earthstar Geographics, GIS User Community · "
@@ -384,7 +390,7 @@ export function openTwin({
     el.querySelector("[data-model=measure]").hidden = true;
     get("settings3d").hidden = true;
     get("lighting3d").hidden = true;
-    el.querySelector(".presets").hidden = true;
+    el.querySelector(".cameras").hidden = true;
     get("twinZoom").hidden = true;
     get("twLayer").hidden = true;
   }

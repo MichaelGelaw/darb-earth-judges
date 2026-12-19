@@ -98,8 +98,10 @@ try {
   await act("save");
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForSelector("[data-studio=detail]");
+  await act("menu");
   await act("plans");
   await act("load0");
+  await act("twin");
   await act("event");
   await page.waitForSelector("[data-studio=detail]");
   assert.deepEqual(await file("[data-studio=export]"), units);
@@ -135,8 +137,12 @@ try {
   await loaded();
   assert.match(await page.innerText(".timeStamp.left"), /%/);
   assert.match(await page.innerText(".vegDelta"), /ha/);
+  const before = Number(await page.getAttribute("#separator", "aria-valuenow"));
   await page.press("#separator", "ArrowLeft");
-  assert.equal(await page.getAttribute("#separator", "aria-valuenow"), "47");
+  assert.equal(
+    await page.getAttribute("#separator", "aria-valuenow"),
+    String(before - 3),
+  );
   await click("[data-tm=in]");
   for (let i = 1; i < 6; i++) {
     await page.selectOption("#region", String(i));

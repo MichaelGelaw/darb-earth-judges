@@ -8,7 +8,7 @@
     />
     <meta
       name="description"
-      content="Compare event footprints in Al Dhafra, explore 3D terrain and check potential habitat overlaps. No account needed."
+      content="Explore Al Dhafra with Darb Earth. Compare event sites, check habitats, plan in 3D and ask Darb about the landscape."
     />
     <title>Darb Earth · Al Dhafra site planner</title>
     <link href="/bundle.css" rel="stylesheet" />
@@ -18,63 +18,40 @@
   <body>
     <header>
       <div class="logo">
-        <img src="/mark.svg" width="38" alt="" /><b>Darb <span>Earth</span></b>
+        <img src="/mark.svg" width="38" height="38" alt="" />
+        <div>
+          <b>Darb <span>Earth</span></b
+          ><small>Al Dhafra</small>
+        </div>
       </div>
-      <nav>
-        <button data-act="planner" class="selected">
-          <i data-lucide="map"></i>Planner</button
-        ><button data-act="twin"><i data-lucide="box"></i>3D Twin</button
-        ><button data-act="event">
-          <i data-lucide="tent"></i>Event studio
-        </button>
-        <button data-act="time">
-          <i data-lucide="history"></i>Time machine
-        </button>
-        <button data-act="challenge">
-          <i data-lucide="sparkles"></i>Liwa Challenge
-        </button>
+      <nav aria-label="Explore Al Dhafra">
+        <button data-act="planner" class="selected">Map planner</button>
+        <button data-act="twin">3D Studio</button>
+        <button data-act="time">Satellite history</button>
+        <button data-act="challenge">Liwa Challenge</button>
       </nav>
       <div class="actions">
-        <button
-          class="library"
-          data-act="plans"
-          title="My plans"
-          aria-label="My plans"
-        >
-          <i data-lucide="folder"></i>
+        <button data-act="save" title="Save in this browser" aria-label="Save">
+          <i data-lucide="bookmark"></i><span>Save</span>
+        </button>
+        <button id="ask" class="lime" aria-haspopup="dialog">
+          <i data-lucide="sparkles"></i>Ask Darb
         </button>
         <button
-          class="library"
-          data-act="sources"
-          title="Data sources"
-          aria-label="Data sources"
+          id="mobile"
+          aria-label="Plans and tools"
+          title="Plans and tools"
+          data-act="menu"
         >
-          <i data-lucide="layers-3"></i>
-        </button>
-        <button
-          data-act="guide"
-          id="account"
-          aria-label="Demo guide"
-          title="Demo guide"
-        >
-          <i data-lucide="info"></i>
-        </button>
-        <button class="ghost" data-act="save" aria-label="Save">
-          <i data-lucide="bookmark"></i><span>Save</span></button
-        ><button class="lime" data-act="exports" aria-label="Export">
-          <i data-lucide="download"></i><span>Export</span
-          ><i data-lucide="chevron-down"></i></button
-        ><button id="mobile" aria-label="Menu" data-act="menu">
           <i data-lucide="menu"></i>
         </button>
       </div>
     </header>
     <div id="mobileViews">
-      <button data-act="planner">Planner</button
-      ><button data-act="twin">3D Twin</button
-      ><button data-act="event">Studio</button
-      ><button data-act="time">History</button
-      ><button data-act="challenge">Challenge</button>
+      <button data-act="planner">Map</button
+      ><button data-act="twin">3D Studio</button>
+      <button data-act="time">History</button
+      ><button data-act="challenge">Liwa Challenge</button>
     </div>
     <main>
       <section id="stage" aria-label="Al Dhafra interactive map">
@@ -84,9 +61,9 @@
             <i data-lucide="search"></i
             ><input
               id="search"
-              aria-label="Search locations"
+              aria-label="Search places or coordinates in Al Dhafra"
               autocomplete="off"
-              placeholder="Search Al Dhafra or coordinates"
+              placeholder="Search Al Dhafra"
             /><button data-act="search" aria-label="Show places">
               <i data-lucide="chevron-down"></i>
             </button>
@@ -94,32 +71,14 @@
           <div id="suggest" hidden class="float"></div>
         </div>
         <div id="toolbar" class="float">
-          <button data-act="pan" title="Pan map" aria-label="Pan map">
-            <i data-lucide="hand"></i></button
-          ><button data-act="draw" class="draw">
-            <i data-lucide="pentagon"></i>Draw site</button
-          ><button
-            data-act="edit"
-            title="Edit vertices"
-            aria-label="Edit vertices"
-          >
-            <i data-lucide="square-dashed-mouse-pointer"></i></button
-          ><button
-            data-act="import"
-            title="Import GeoJSON"
-            aria-label="Import GeoJSON"
-          >
-            <i data-lucide="upload"></i>
+          <button data-act="draw" class="draw">
+            <i data-lucide="pentagon"></i>Draw site
+          </button>
+          <button data-act="editTools" class="editSite">
+            <i data-lucide="pencil"></i>Edit site
           </button>
         </div>
         <div id="zoom" class="float">
-          <button
-            data-act="twin"
-            aria-label="Open 3D twin"
-            title="Open 3D site twin"
-          >
-            <i data-lucide="box"></i>3D
-          </button>
           <button
             data-act="extent"
             title="Regional view"
@@ -136,13 +95,19 @@
         </div>
         <div id="tools" hidden class="float"></div>
         <div id="legend" hidden class="float"></div>
-        <div id="layers" class="float">
-          <button data-act="sat" title="Satellite imagery">
-            <i data-lucide="satellite"></i>Satellite</button
-          ><button data-act="cover">
-            <i data-lucide="layers"></i>Land cover</button
-          ><button data-act="street"><i data-lucide="map"></i>Streets</button>
-        </div>
+        <details class="mapMenu floating">
+          <summary class="float">
+            <i data-lucide="layers"></i><span id="layerLabel">Satellite</span
+            ><i data-lucide="chevron-down"></i>
+          </summary>
+          <div id="layers" class="float">
+            <button data-act="sat" title="Satellite imagery">
+              <i data-lucide="satellite"></i>Satellite</button
+            ><button data-act="cover">
+              <i data-lucide="layers"></i>Land cover</button
+            ><button data-act="street"><i data-lucide="map"></i>Streets</button>
+          </div>
+        </details>
         <div id="toast" hidden role="status"></div>
       </section>
       <aside>

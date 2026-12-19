@@ -1,5 +1,6 @@
 *
 !server.py
+!guide.py
 !workspace.py
 !geo.py
 !terrain.py

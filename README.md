@@ -1,8 +1,16 @@
 # Darb Earth | درب
 
-A browser-based environmental screening demo for Al Dhafra. Select the information button for a short walkthrough. The sample is illustrative. Saved plans stay in the current browser. Analysis sends geometry to this server. Do not submit sensitive data.
+A browser-based environmental screening demo for Al Dhafra. Open **Ask Darb** for a conversation about the current screen, or choose **Explore Darb Earth** in the menu for a walkthrough. The sample is illustrative. Saved plans stay in the current browser. Analysis sends geometry to this server. Do not submit sensitive data.
 
 Run with Python 3.13 after installing requirements.txt. Run `python server.py` and open http://127.0.0.1:10000/. The included Dockerfile uses RENDER_EXTERNAL_HOSTNAME for HTTPS hosting on Render. The prebuilt frontend can be rebuilt with `npm ci` and `npm run build`. Run `python -m unittest` for the offline data tests. Alternative search is limited to footprints up to 6 km across on the hosted demo.
+
+## Ask Darb
+
+The conversational guide uses Gemini 3.1 Flash-Lite on the server. Set DARB_GEMINI_KEY as a private runtime environment variable and restart. Without it, the guide displays an offline message. Never put a credential in the frontend. No model calls are made until a visitor sends a question. Up to five previous exchanges and the current question go to Google with a restricted view summary, such as area totals, terrain slope, habitat counts, event quantities or the displayed archive dates. Site names and polygon coordinates are excluded from automatic context. Do not type sensitive information. The app keeps the conversation in tab memory. New chat clears it locally.
+
+Suggested actions require a click. A brief fills editable fields and needs review before generation. The guide cannot issue permissions or trigger agency queries. Verify answers against the displayed layers and field conditions. Some agency layers may be offline. Null counts indicate missing results. The Liwa Challenge uses a dated snapshot.
+
+The demo allows two concurrent model requests, eight chat requests per remote address per minute and up to ten model calls per minute or 120 per rolling day per process. These in-memory counters reset on restart. For a hard quota, use provider-side controls. The browser regression `node tests/guide.mjs` uses mocked responses. The server tests also avoid paid requests.
 
 ## Judge walkthrough
 
@@ -19,15 +27,15 @@ Run the browser regression with Chrome installed, the server running, and `npm i
 ## Try it in three minutes
 
 1. Open the Liwa example. Use the globe to see the region and the framing icon to return to the site. Search by a listed place or latitude, longitude. Finding a place pans the map. It does not replace the current site.
-2. Choose **Draw site**. Tap an outline and close it at the first point or click **Finish**. The edit icon lets you drag vertices, click an edge to add one, or right-click a vertex to remove it. Move the whole footprint using **Move site**. Self-intersections are rejected. Use **Add exclusion** to reserve unavailable land.
+2. Choose **Draw site**. Tap an outline and close it at the first point or click **Finish**. Choose **Edit site → Edit boundary** to drag vertices, click an edge to add one, or right-click a vertex to remove it. Move the whole footprint using **Move site**. Self-intersections are rejected. Use **Add exclusion** to reserve unavailable land.
 3. Review land cover. The button next to **Find alternative** changes the search radius. Try searching from the default sample. Switch between A and B and compare overlap.
 4. Open **Habitats** for each site and request the EAD check only if you may share the polygon. Public agency counts are intersections, not hectares or permission. A match, unavailable layer or no match still needs local review. On 13 December 2026, the initial Liwa alternative had under 0.01 ha of vegetation in the grid yet the official herb-dune query returned a feature. Select **Compare** and exclude B to try another location. A rejected footprint is excluded, not the full habitat.
 5. **Refills** estimates reusable water dispensing and half-litre packaging equivalents. This assumes the specified share replaces packaged drinks. It does not measure consumption or waste avoided.
-6. Save via **Save** and reopen from **My plans**. Export GeoJSON with analysis attributes or print a text brief. GeoJSON is longitude then latitude. The upload button accepts a single-ring Polygon, Feature, single-feature collection or a Darb Earth Web export. The geometry is analyzed again. Live checks must be repeated. Raw export files can include location and check results. Share only as authorized.
+6. Save via **Save** and reopen from **My plans**. Export GeoJSON with analysis attributes or print a text brief. GeoJSON is longitude then latitude. **Import GeoJSON** in the menu accepts a single-ring Polygon, Feature, single-feature collection or a Darb Earth Web export. The geometry is analyzed again. Live checks must be repeated. Raw export files can include location and check results. Share only as authorized.
 
 ## Explore the 3D terrain twin
 
-Choose **3D Twin** in the header or **3D** beside the map. The [direct link](/#twin) starts with the Liwa example. To see your own plan, load or draw it in the 2D planner first, then switch views in that same tab.
+Choose **3D Studio** and switch between **Terrain** and **Event**. The [direct link](https://darb-earth.onrender.com/#twin) starts with the Liwa example. To see your own plan, load or draw it in the 2D planner first, then switch views in that same tab.
 
 - The twin starts close to the proposal within at least 6.4 km of surrounding landscape. Expand the scene with the diagonal arrows. Press Escape to restore the panel. **Site** centers the selected polygon. **Top**, **Low** and **Wide** adjust the camera. The scale bar indicates horizontal ground distance across the screen.
 - Satellite imagery refines as you zoom or pan. Turn on 10 m contours to see lines interpolated from terrain. Their interval does not change the source resolution. Amber roofs identify displayed building detections touching the selected site, including boundary contact. Their height is illustrative. These detections are independent of the alternative search and EAD results.

@@ -1,8 +1,10 @@
+import { installGuide } from "./guide.js";
 import { openTwin, demCredit } from "./twin.js";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "./style.css";
 import "./new.css";
+import "./calm.css";
 import { mountChallenge } from "./challenge.js";
 import { timeMachine } from "./archive.js";
 import { layoutGeoJSON } from "./layout.js";
@@ -290,6 +292,11 @@ function toast(m, delay = 4600) {
 function changeMap(k) {
   if (base) map.removeLayer(backgrounds[base]);
   base = k;
+  $("layerLabel").textContent = {
+    sat: "Satellite",
+    cover: "Land cover",
+    street: "Streets",
+  }[k];
   tileErrors = tileLoaded = 0;
   backgrounds[k].addTo(map);
   for (const b of $("layers").children)
@@ -425,16 +432,6 @@ function shapes() {
       bubblingMouseEvents: false,
     }).addTo(shapeGroup);
     path.on("click", () => pick(k));
-    if (ac && mode === "pan" && p.length < 40)
-      for (const point of p)
-        L.circleMarker(point, {
-          radius: 4.8,
-          fillColor: "#fff",
-          color: "#1a4539",
-          weight: 1.8,
-          fillOpacity: 1,
-          interactive: false,
-        }).addTo(shapeGroup);
     if (mode === "pan") {
       const center = path.getCenter();
       L.marker(center, {
@@ -729,7 +726,7 @@ function render() {
   const k = selected;
   $("siteTop").innerHTML =
     '<div class="row"><span class="eyebrow">' +
-    (state.example ? "Example plan" : "Site plan") +
+    (state.example ? "Al Dhafra · Example" : "Al Dhafra · Site plan") +
     "</span>" +
     (state.B
       ? '<div class="switch"><button data-act="A" class="' +
@@ -737,7 +734,7 @@ function render() {
         '">Site A</button><button data-act="B" class="' +
         (k === "B" ? "on" : "") +
         '">Site B</button></div>'
-      : '<span class="ready">' + icon("check-circle-2") + "Analyzed</span>") +
+      : "") +
     '</div><div class="heading"><h1>' +
     esc(state.name) +
     '</h1><button data-act="rename" aria-label="Rename site">' +
@@ -783,19 +780,30 @@ function render() {
         ? '<button class="green wide" disabled>' +
           icon("loader-circle") +
           "Processing…</button>"
-        : tab === "compare"
-          ? '<button class="green wide" data-act="reject">' +
-            icon("refresh-cw") +
-            'Exclude B and search again</button><button class="text wide" data-act="clearB">Remove alternative</button>'
-          : '<div class="split"><button class="green" data-act="find">' +
-            icon("route") +
-            (state.B ? "Search again" : "Find alternative") +
-            icon("arrow-right") +
-            '</button><button class="rim" title="Search settings" aria-label="Search settings" data-act="settings">' +
-            icon("sliders-horizontal") +
-            '</button></div><div class="fine">Same shape · ' +
-            fmt(state.radius) +
-            " m radius · Land cover only</div>";
+        : tab === "water"
+          ? '<button class="green wide" data-act="event">' +
+            icon("tent") +
+            " Plan event in 3D</button>"
+          : tab === "checks"
+            ? '<button class="green wide" data-act="runChecks">' +
+              icon("shield-check") +
+              (check ? "Refresh" : "Check") +
+              " site " +
+              selected +
+              ' with EAD</button><div class="fine">Sends this outline to EAD. Only use sites you may share.</div>'
+            : tab === "compare"
+              ? '<button class="green wide" data-act="reject">' +
+                icon("refresh-cw") +
+                'Exclude B and search again</button><button class="text wide" data-act="clearB">Remove alternative</button>'
+              : '<div class="split"><button class="green" data-act="find">' +
+                icon("route") +
+                (state.B ? "Search again" : "Find alternative") +
+                icon("arrow-right") +
+                '</button><button class="rim" title="Search settings" aria-label="Search settings" data-act="settings">' +
+                icon("sliders-horizontal") +
+                '</button></div><div class="fine">Same shape · ' +
+                fmt(state.radius) +
+                " m radius · Land cover only</div>";
   if (tab === "water") calc();
   ink();
 }
@@ -840,16 +848,7 @@ function overview(r, check) {
         r.perimeter < 1000 ? "m" : "km",
       ],
     ) +
-    (state.example && !state.origin && !state.B
-      ? '<button class="tryChallenge" data-act="challenge">' +
-        icon("sparkles") +
-        "Take the Liwa Challenge" +
-        icon("arrow-right") +
-        "</button>"
-      : "") +
-    '<div class="row"><h2>Land cover</h2><button data-act="sources" class="subtle" aria-label="Land cover method">' +
-    icon("info") +
-    '</button></div><div class="stack">' +
+    '<h2>Land cover</h2><div class="stack">' +
     rows
       .map(
         ({ p, i }) =>
@@ -872,41 +871,36 @@ function overview(r, check) {
           "%</b></div>",
       )
       .join("") +
-    '<div class="sourceLine">' +
+    '<details class="dataNote"><summary>How we measured this</summary><p>' +
     data +
     " · " +
     r.resolution +
-    " m grid</div>" +
+    ' m grid. Areas show overlap with mapped land classes. Check conditions on site.</p><button class="text" data-act="sources">See all sources</button></details>' +
     (r.excluded || r.cover[2] + r.cover[3] + r.cover[4] + r.cover[5] > 0.001
       ? '<div class="warn">' +
         icon("triangle-alert") +
         (r.excluded
           ? "Overlaps a drawn exclusion."
-          : "Overlaps land classes excluded from alternatives.") +
+          : "The search avoids built areas, water, crops and unmapped land.") +
         "</div>"
       : "") +
-    '<button class="callout" data-act="checks">' +
-    icon("shield-alert") +
-    "<span><b>" +
-    (alert
-      ? "Habitat overlap flagged"
-      : check
-        ? "Habitat review"
-        : "Check sensitive habitats") +
-    "</b><small>" +
-    (alert
-      ? "Review official matches before planning."
-      : check
-        ? "View the last screening result."
-        : "Sparse desert may be sensitive habitat.") +
-    "</small></span>" +
-    icon("chevron-right") +
-    "</button>" +
-    '<div class="miniActions"><button data-act="move">' +
-    icon("move") +
-    'Move site</button><button data-act="exclude">' +
-    icon("square-dashed") +
-    "Add exclusion</button></div>" +
+    (check
+      ? '<button class="callout" data-act="checks">' +
+        icon("shield-alert") +
+        "<span><b>" +
+        (alert
+          ? "Habitat overlap flagged"
+          : check.counts.includes(null)
+            ? "Incomplete habitat check"
+            : "Habitat review") +
+        "</b><small>" +
+        (alert
+          ? "Review official matches before planning."
+          : "View the last screening result.") +
+        "</small></span>" +
+        icon("chevron-right") +
+        "</button>"
+      : "") +
     (state.exclude.length
       ? '<button class="text" data-act="undoEx">Undo last exclusion (' +
         state.exclude.length +
@@ -916,9 +910,9 @@ function overview(r, check) {
 }
 function checks(c) {
   return (
-    "<h2>Habitat screening</h2><p>Query Environment Agency – Abu Dhabi (EAD) for intersections with site " +
+    "<h2>Habitat screening</h2><p>Environment Agency – Abu Dhabi (EAD) records overlapping site " +
     selected +
-    ". Each result counts mapped features, not hectares.</p>" +
+    ". Each figure counts mapped features.</p>" +
     checkNames
       .map((name, i) => {
         let n = c?.counts[i];
@@ -945,18 +939,19 @@ function checks(c) {
       })
       .join("") +
     (c
-      ? '<p class="muted">' + esc(new Date(c.time).toLocaleString()) + "</p>"
+      ? '<p class="muted">' +
+        (c.archived ? "Challenge snapshot · " : "Checked · ") +
+        esc(new Date(c.time).toLocaleString()) +
+        "</p>" +
+        (c.counts.some((n) => n === null)
+          ? '<p class="partialCheck" role="status">Only ' +
+            c.counts.filter((n) => n !== null).length +
+            " of 6 layers responded. Unknown layers still need review.</p>"
+          : "")
       : "") +
     '<p class="warn">' +
     icon("triangle-alert") +
-    'A match requires review. A zero count or missing layer cannot establish clearance.</p><button class="rim wide" data-act="runChecks" ' +
-    (busy ? "disabled" : "") +
-    ">" +
-    icon("shield-check") +
-    (c ? "Refresh" : "Check") +
-    " site " +
-    selected +
-    ' with EAD</button><small class="note">This sends the selected polygon to EAD. Use only locations you may share. Protected areas include proposed sites. <a href="https://edp.ead.ae/home/TermsCondition" target="_blank">Terms</a></small>'
+    'Review any matches. Missing data or a zero count cannot establish clearance.</p><small class="note">Protected areas include proposed sites. <a href="https://edp.ead.ae/home/TermsCondition" target="_blank">Terms</a></small>'
   );
 }
 function comparison() {
@@ -983,18 +978,19 @@ function comparison() {
     (Math.abs(delta) < 0.01 ? "No change in" : delta > 0 ? "Less" : "More") +
     ' mapped vegetation overlap at B</div></div><div class="metric"><span>Cover in hectares</span><b>Site A</b><b>Site B</b></div>' +
     covers
-      .map(
-        (name, i) =>
-          '<div class="metric"><span>' +
-          name +
-          "</span><b>" +
-          ha(A.cover[i]) +
-          "</b><b>" +
-          ha(B.cover[i]) +
-          "</b></div>",
+      .map((name, i) =>
+        A.cover[i] === 0 && B.cover[i] === 0
+          ? ""
+          : '<div class="metric"><span>' +
+            name +
+            "</span><b>" +
+            ha(A.cover[i]) +
+            "</b><b>" +
+            ha(B.cover[i]) +
+            "</b></div>",
       )
       .join("") +
-    '<p>Search excludes water, developed land, crops, unknown cells and your exclusions. It favors lower vegetation overlap, then shorter moves.</p><button class="rim wide" data-act="reviewB">Review site B habitats ' +
+    '<p>We prioritise lower vegetation overlap, then shorter moves.</p><button class="rim wide" data-act="reviewB">Review site B habitats ' +
     icon("arrow-right") +
     '</button><small class="note">Local permissions and access remain unverified. Check official layers for both sites.</small>'
   );
@@ -1074,8 +1070,8 @@ let displayedPlans = [],
   saving = false;
 function guide() {
   modal(
-    "Explore Darb Earth",
-    "<p>Find a place for an event in Al Dhafra with less disturbance to mapped vegetation.</p><h3>1. Compare locations</h3><p>Start with the Liwa example and choose <b>Find an alternative</b>. Compare the two sites and see how much vegetation each covers.</p><h3>2. Check for sensitive habitats</h3><p>Open <b>Habitats</b> to check agency records. Even a site with little mapped vegetation can overlap a sensitive dune habitat.</p><h3>3. Inspect the terrain</h3><p>Open <b>3D Twin</b> to compare slopes, turn on contours or draw an elevation profile.</p><small>Sites are illustrative. Your plans are saved in this browser. Use public locations only. Analysis sends outlines to this server. Agency checks share the selected boundary with EAD on request.</small>" +
+    "Plan in Al Dhafra",
+    "<p>Find a place for an event in Al Dhafra with less disturbance to mapped vegetation.</p><h3>1. Compare locations</h3><p>Start with the Liwa example and choose <b>Find an alternative</b>. Compare the two sites and see how much vegetation each covers.</p><h3>2. Check for sensitive habitats</h3><p>Open <b>Habitats</b> to check agency records. Even a site with little mapped vegetation can overlap a sensitive dune habitat.</p><h3>3. Inspect the terrain</h3><p>Open <b>3D Studio</b> to compare slopes, turn on contours or draw an elevation profile.</p><small>Sites are illustrative. Your plans are saved in this browser. Use public locations only. Analysis sends outlines to this server. Agency checks share the selected boundary with EAD on request.</small>" +
       action(
         "challenge",
         "sparkles",
@@ -1533,8 +1529,9 @@ function markView(key) {
   document
     .querySelectorAll("nav [data-act],#mobileViews [data-act]")
     .forEach((b) => {
-      b.classList.toggle("selected", b.dataset.act === key);
-      if (b.dataset.act === key) b.setAttribute("aria-current", "page");
+      const here = b.dataset.act === (key === "event" ? "twin" : key);
+      b.classList.toggle("selected", here);
+      if (here) b.setAttribute("aria-current", "page");
       else b.removeAttribute("aria-current");
     });
   const hash = key === "planner" ? "" : "#" + key;
@@ -1598,6 +1595,7 @@ async function showView(key) {
                 dirty = false;
                 state.checks.A = {
                   counts: site.counts,
+                  archived: true,
                   time: Date.parse(site.time),
                 };
                 shapes();
@@ -1667,6 +1665,8 @@ function closeTwin(comparePlans = false) {
   }
 }
 function act(id) {
+  if (id === "editTools" && mode !== "pan") return;
+  if (["edit", "move", "exclude"].includes(id)) close();
   if (id === "retryStart") {
     close();
     return boot();
@@ -1873,12 +1873,37 @@ function act(id) {
     );
   if (id === "plans") return workspaceAction(plans);
   if (id === "sources") return sources();
+  if (id === "editTools")
+    return modal(
+      "Edit site",
+      action(
+        "edit",
+        "square-dashed-mouse-pointer",
+        "Edit boundary",
+        "Adjust the outline point by point",
+      ) +
+        action(
+          "move",
+          "move",
+          "Move site",
+          "Keep the shape and move the whole footprint",
+        ) +
+        action(
+          "exclude",
+          "square-dashed",
+          "Add exclusion",
+          "Keep an area out of the alternative search",
+        ) +
+        action("rename", "pencil", "Rename plan"),
+    );
   if (id === "menu")
     return modal(
-      "Darb Earth",
+      "Plans & tools",
       action("plans", "folder", "My plans") +
+        action("exports", "download", "Export or print plan") +
+        action("import", "upload", "Import GeoJSON") +
         action("sources", "layers", "Data sources") +
-        action("import", "upload", "Import GeoJSON"),
+        action("guide", "info", "Explore Darb Earth"),
     );
   if (id.startsWith("delete"))
     return workspaceAction(() => removePlan(+id.slice(6)));
@@ -1912,11 +1937,19 @@ function act(id) {
 }
 document.addEventListener("exportlayout", () => act("layoutFile"));
 document.addEventListener("click", (e) => {
+  for (const menu of document.querySelectorAll("details.floating[open]"))
+    if (!menu.contains(e.target) || e.target.closest("button"))
+      menu.open = false;
   if (!e.target.closest("#searchBox")) $("suggest").hidden = true;
   let b = e.target.closest("button[data-act]");
   if (b && !b.disabled) act(b.dataset.act);
 });
 document.addEventListener("keydown", (e) => {
+  if ($("darbChat")?.open) return;
+  if (e.key === "Escape" && document.querySelector("details.floating[open]")) {
+    document.querySelector("details.floating[open]").open = false;
+    return;
+  }
   if (
     e.key === "Escape" &&
     !$("dialog").open &&
@@ -1955,3 +1988,48 @@ window.addEventListener("beforeunload", (e) => {
 new ResizeObserver(() => map.invalidateSize()).observe($("stage"));
 ink();
 boot();
+
+installGuide({
+  ink,
+  snapshot() {
+    return { view, progress, state, selected, tab };
+  },
+  async navigate(action, brief) {
+    if (mode !== "pan" || busy) return toast("Finish your current task first.");
+    if (action === "sources") return sources();
+    if (["checks", "water", "find"].includes(action)) {
+      if (view !== "planner") await showView("planner");
+      if (action === "find" && state.B) action = "compare";
+      await act(action);
+      if (action !== "find" && innerWidth <= 850) $("siteTop").scrollIntoView();
+      return;
+    }
+    if (action === "brief") {
+      if (view !== "event") await showView("event");
+      const version = sequence;
+      for (let i = 0; i < 160; i++) {
+        if (view !== "event" || sequence !== version) return;
+        const form = $("eventForm");
+        if (form) {
+          for (const [k, n] of Object.entries(brief))
+            if (form.elements[k]) form.elements[k].value = n;
+          form.elements.tents.dispatchEvent(
+            new Event("input", { bubbles: true }),
+          );
+          $("fitNotice").textContent =
+            "Darb filled your brief. Review the fields, then generate.";
+          form.scrollIntoView({ block: "nearest" });
+          return;
+        }
+        if (
+          $("spin")?.hidden &&
+          $("eventPanel")?.classList.contains("sceneLoading")
+        )
+          break;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      return toast("Could not fill this brief. Check the site or try again.");
+    }
+    if (viewIds.includes(action) && action !== view) return showView(action);
+  },
+});

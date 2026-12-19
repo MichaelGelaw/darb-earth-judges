@@ -31,7 +31,7 @@ export function timeMachine(host, sets, site, ink) {
     green = false,
     play = 0,
     single = false,
-    split = 50,
+    split = 36,
     scale = 1,
     x = 0.5,
     y = 0.5,
@@ -40,7 +40,7 @@ export function timeMachine(host, sets, site, ink) {
     paths,
     grab;
   const cache = new Map();
-  host.innerHTML = `<section id="archive"><div class="timeBar"><div><div class="eyebrow">SENTINEL-2 &nbsp; / &nbsp; 2018–2026</div><h1>Satellite time machine</h1></div>
+  host.innerHTML = `<section id="archive"><div class="timeBar"><div><div class="eyebrow">SENTINEL-2 &nbsp; / &nbsp; 2018–2026</div><h1>Al Dhafra from space</h1></div>
  <div class="timeSettings"><label>${ico("map-pin")}<select id="region" aria-label="Satellite location">${sets.map((s, i) => '<option value="' + i + '" ' + (s === region ? "selected" : "") + ">" + s.name + (inside(s) ? " · Your site" : "") + "</option>").join("")}</select></label>
  <div class="segmented"><button data-tm="rgb" class="chosen">True colour</button><button data-tm="green">${ico("leaf")}Vegetation</button></div></div></div>
  <div id="timeStage"><canvas aria-label="Satellite comparison. Drag to pan, use plus or minus to zoom."></canvas>
@@ -184,14 +184,17 @@ export function timeMachine(host, sets, site, ink) {
     ink();
   }
   function delta() {
-    if (single || !green) return "";
+    if (single) return null;
     const [first, last] = pair.map((image) => image.classes);
     let difference = 0;
     for (let i = 0; i < first.length; i++) {
       if (first[i] < 4 || first[i] > 6 || last[i] < 4 || last[i] > 6) continue;
       difference += Number(last[i] === 4) - Number(first[i] === 4);
     }
-    const ha = difference * 0.04;
+    return difference * 0.04;
+  }
+  function deltaLabel(ha) {
+    if (ha === null || !green) return "";
     return (
       '<strong class="vegDelta">' +
       (ha > 0 ? "+" : "") +
@@ -205,6 +208,7 @@ export function timeMachine(host, sets, site, ink) {
     const f = region.frames;
     const left = f[a],
       right = f[b];
+    delete stage.dataset.archive;
     $("timeWait").hidden = false;
     $("timeWait").textContent = "Loading archive…";
     try {
@@ -214,6 +218,12 @@ export function timeMachine(host, sets, site, ink) {
       ]);
       if (id !== revision || closed) return;
       pair = views;
+      const difference = delta();
+      stage.dataset.archive = JSON.stringify({
+        region: sets.indexOf(region),
+        dates: single ? [right.date] : [left.date, right.date],
+        delta: difference,
+      });
       for (const [side, item] of [
         ["left", left],
         ["right", right],
@@ -227,7 +237,7 @@ export function timeMachine(host, sets, site, ink) {
             : "");
       }
       $("timeInfo").innerHTML =
-        delta() +
+        deltaLabel(difference) +
         (green ? '<span class="leafMark"></span> ' : "") +
         (paths
           ? "White outline · Selected site"

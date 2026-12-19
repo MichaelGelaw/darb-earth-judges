@@ -123,7 +123,7 @@ main{height:auto;display:flex;flex-direction:column-reverse}
 </style><main><aside><div id="chapter"></div><div id="story" aria-live="polite"></div><div id="ctaFooter"></div></aside>
 <section id="viewer" aria-label="Interactive terrain near Liwa">
 <div id="mesh"></div>
-<div class="top spread"><span class="tag float"><i data-lucide="map-pin"></i> Liwa Oasis &nbsp; / &nbsp; UAE</span><button id="north" title="North up" class="float" data-action="north">↑</button></div><div id="camera" class="float" hidden></div>
+<div class="top spread"><span class="tag float"><i data-lucide="map-pin"></i> Liwa Oasis &nbsp; / &nbsp; Al Dhafra</span><button id="north" title="North up" class="float" data-action="north">↑</button></div><div id="camera" class="float" hidden></div>
 <div class="bottom spread"><div><div id="legend" class="float">Loading the Liwa scene…</div><div class="float" id="layers"><button data-layer="satellite" class="on">Satellite</button><button data-layer="cover">Land cover</button><button data-layer="height">Elevation</button></div></div><div class="float" id="controls"><button data-action="fit" title="Fit all sites" aria-label="Fit all sites"><i data-lucide="scan"></i></button><button data-action="plus" title="Zoom in" aria-label="Zoom in"><i data-lucide="plus"></i></button><button data-action="minus" title="Zoom out" aria-label="Zoom out"><i data-lucide="minus"></i></button></div></div>
 <div id="credit">Esri, Maxar, Earthstar Geographics &amp; GIS User Community · Copernicus GLO-30 · Microsoft footprints · ESA WorldCover</div></section>
 </main><dialog id="sources"></dialog>
@@ -256,7 +256,7 @@ main{height:auto;display:flex;flex-direction:column-reverse}
     let html = "";
     if (step === 0) {
       html =
-        '<h1>Where would you put a festival?</h1><p>Two sites near Liwa. Same 12.41-hectare footprint. Pick the one you’d investigate first, based on how much vegetation it overlaps.</p><div id="options">' +
+        '<h1>Where would you put a festival?</h1><p>Two sites in Al Dhafra. Both cover 12.41 hectares. Which would you investigate first?</p><div id="options">' +
         ["Original site", "Nearby alternative"]
           .map(
             (name, i) =>
@@ -275,7 +275,7 @@ main{height:auto;display:flex;flex-direction:column-reverse}
               "</span></button>",
           )
           .join("") +
-        '</div><button class="cta" id="primary" data-action="check"></button><div class="note">Mapped vegetation overlap from the Liwa example. Choose either pin to inspect the site.</div>';
+        '</div><button class="cta" id="primary" data-action="check"></button><div class="note">Areas show mapped vegetation inside each site.</div>';
     } else if (step === 1) {
       html =
         "<h1>" +
@@ -296,7 +296,7 @@ main{height:auto;display:flex;flex-direction:column-reverse}
       html =
         "<h1>A third option, 973&nbsp;m away.</h1><p>Site C has the lowest mean slope of the three. Its footprint has zero mapped vegetation overlap and no matches in the six agency layers checked.</p>" +
         chart() +
-        '<div class="note">¹ Detected building footprints touching the site. Zero means none detected in these datasets.</div><p style="margin:13px 0 5px"><b>Next step</b> &nbsp;Zoom in on C. What might the map have missed? Inspect habitat, access and land use on site before seeking permits.</p><button class="cta handoff" id="primary" data-action="use"><span id="useLabel"></span> ' +
+        '<div class="note">¹ Detected building footprints touching the site. Zero means none detected in these datasets.</div><p style="margin:13px 0 5px"><b>Next step</b> &nbsp;Check habitat, access and land use in person.</p><button class="cta handoff" id="primary" data-action="use"><span id="useLabel"></span> ' +
         icon("arrow-right") +
         '</button><button class="download" data-action="export">Download all three sites ' +
         icon("download") +

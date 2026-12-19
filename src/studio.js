@@ -313,24 +313,12 @@ export function eventStudio(el, data, model, state, idx, ink, changed) {
       return;
     }
     if (k === "parse") {
-      const text = $("brief")
-        .value.toLowerCase()
-        .replace(/(\d),(?=\d{3}\b)/g, "$1");
-      const tokens = {
-        guests:
-          /([\d]+)[ -]*(?:daily )?(?:visitors?|people|guests?|attendees?)/,
-        days: /(\d+)[ -]*days?/,
-        tents: /(\d+)[ -]*tents?/,
-        parking: /(\d+)[ -]*(?:parking|cars?|vehicles?)/,
-        water: /(\d+)[ -]*(?:water |drinking )?(?:refill|water stations?)/,
-      };
       const matched = [];
-      for (const [key, re] of Object.entries(tokens)) {
-        const m = text.match(re);
-        if (m) {
-          $("eventForm").elements[key].value = +m[1];
-          matched.push(limits[key][2]);
-        }
+      for (const [key, value] of Object.entries(
+        parseNumbers($("brief").value),
+      )) {
+        $("eventForm").elements[key].value = value;
+        matched.push(limits[key][2]);
       }
       $("briefResult").textContent = matched.length
         ? "Updated " + matched.join(", ") + ". Review before generating."
@@ -432,4 +420,22 @@ export function eventStudio(el, data, model, state, idx, ink, changed) {
       $("eventMessage").hidden = true;
     },
   };
+}
+
+export function parseNumbers(input) {
+  const text = input.toLowerCase().replace(/(\d),(?=\d{3}\b)/g, "$1");
+  const tokens = {
+    guests: /([\d]+)[ -]*(?:daily )?(?:visitors?|people|guests?|attendees?)/,
+    days: /(\d+)[ -]*days?/,
+    tents: /(\d+)[ -]*tents?/,
+    parking: /(\d+)[ -]*(?:parking|cars?|vehicles?)/,
+    water: /(\d+)[ -]*(?:water |drinking )?(?:refill|water stations?)/,
+  };
+
+  const result = {};
+  for (const [k, re] of Object.entries(tokens)) {
+    const m = text.match(re);
+    if (m) result[k] = Number(m[1]);
+  }
+  return result;
 }

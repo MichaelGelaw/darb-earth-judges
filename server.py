@@ -8,6 +8,7 @@ import requests
 from shapely.geometry.polygon import orient
 from geo import tile, analyze, validate
 from terrain import terrain, weather
+from guide import register_guide
 
 STATIC = Path(__file__).resolve().parent / "static"
 BASE = "https://edp.ead.ae/server/rest/services/Enviroportal/"
@@ -74,6 +75,7 @@ def create_app(config=None):
     if config:
         app.config.update(config)
     app.json.sort_keys = False
+    register_guide(app)
     lock = threading.Lock()
     recent = OrderedDict()
 
@@ -102,6 +104,8 @@ def create_app(config=None):
                     else "analysis"
                 )
             )
+            if request.path == "/api/guide":
+                category = "chat"
             key = (request.remote_addr, category)
             with lock:
                 now = time.monotonic()
@@ -111,7 +115,7 @@ def create_app(config=None):
                     recent.popitem(last=False)
                 while hits and hits[0] < now - 60:
                     hits.popleft()
-                if len(hits) >= {"auth": 10, "provider": 20, "analysis": 90}[category]:
+                if len(hits) >= {"auth": 10, "provider": 20, "analysis": 90, "chat": 8}[category]:
                     abort(429, "Too many requests. Try again in one minute.")
                 hits.append(now)
 
