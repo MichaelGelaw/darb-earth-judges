@@ -89,6 +89,15 @@ class GuideTests(unittest.TestCase):
         send.assert_not_called()
 
     def test_source_selection(self):
+        site = guide.context(
+            {"view": "planner", "A": {"counts": [None, 0, None, 0, None, 0]}}
+        )["A"]
+        self.assertEqual(site["habitat_check"], "incomplete")
+        self.assertEqual(
+            site["unavailable_layers"],
+            ["protected areas", "dunes with perennial herbs", "coastal sabkha"],
+        )
+        self.assertEqual(site["mapped_intersection_counts"]["mangroves"], 0)
         date = guide.ARCHIVE[1]["frames"][0]["date"]
         c = guide.context(
             {"view": "time", "region": 1, "dates": [date], "A": {"name": "other"}}

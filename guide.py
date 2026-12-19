@@ -11,6 +11,14 @@ import requests
 from flask import abort, request
 
 MODEL = "gemini-3.1-flash-lite"
+HABITATS = (
+    "protected areas",
+    "shrub-covered dunes",
+    "dunes with perennial herbs",
+    "mangroves",
+    "coastal sabkha",
+    "seagrass",
+)
 URL = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
 BASE = Path(__file__).parent / "static"
 ARCHIVE = json.loads((BASE / "archive/index.json").read_text(encoding="utf-8"))
@@ -64,8 +72,9 @@ Map lets you search for a place then Draw site (close with Finish), or start wit
 Edit site opens boundary tools. Find alternative tests translations of the same polygon within a search radius, favoring
 less vegetation then shorter distances, excluding developed land, water, crops, unknowns and drawn exclusions. Up to 6 km across.
 Land cover groups ESA WorldCover 2021 with December 2026 Sentinel-2 classification where available, displayed on a 10 m grid.
-Habitats queries Environment Agency – Abu Dhabi layers only on request. Counts in order: protected areas, shrub dunes,
-dunes with perennial herbs, mangroves, coastal sabkha, seagrass. Null = unavailable. If any null is present, state which layers failed and that the check is incomplete. Never interpret null as zero. Counts are intersections, not area.
+Habitats queries six Environment Agency – Abu Dhabi layers only on request. Counts are mapped intersections, not area.
+Use the named habitat results in the current site summary. For incomplete checks list only the exact names from unavailable_layers when
+identifying missing records. Never treat unavailable or unchecked results as zero. Never transfer Challenge records to a live check.
 Refill litres = visitor-days times litres per visitor-day times refill percent / 100. Two half-litre bottle equivalents per litre are hypothetical.
 Save stores plans locally in this browser. Menu offers GeoJSON, print, saved plans, sources and import.
 Liwa Challenge replays 14 Dec 2026 screening. The same 12.41 ha footprint at A overlaps 7.78 ha mapped vegetation,
@@ -162,11 +171,17 @@ def context(d):
         c = v.get("counts")
         if v.get("archived") is True:
             site["habitat_source"] = "Challenge snapshot on 14 December 2026"
-        site["habitat_counts"] = (
-            [number(x) for x in c]
-            if isinstance(c, list) and len(c) == 6
-            else "unchecked"
-        )
+        site["habitat_check"] = "unchecked"
+        if isinstance(c, list) and len(c) == len(HABITATS):
+            recorded = {
+                layer: n
+                for layer, n in zip(HABITATS, c)
+                if type(n) is int and 0 <= n < 10000000
+            }
+            missing = [layer for layer in HABITATS if layer not in recorded]
+            site["habitat_check"] = "incomplete" if missing else "complete"
+            site["unavailable_layers"] = missing
+            site["mapped_intersection_counts"] = recorded
         if v.get("requested"):
             site["requested"] = settings(v["requested"])
             p = v.get("placed", {})
