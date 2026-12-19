@@ -14,6 +14,7 @@ from pyproj import Transformer
 import shapely as sh
 from shapely.geometry import Polygon, box
 from shapely.affinity import translate
+from habitat_search import screen_region
 
 DATA = Path(__file__).resolve().parent / "data"
 LIMIT = box(51, 22.5, 54.65, 25.35)
@@ -204,21 +205,73 @@ def analyze(payload):
     sq = xx * xx + yy * yy
     inside = (sq > 0) & (sq <= pad * pad)
     allowed = inside & (obstacles < 1e-6)
-    if not original["excluded"] and sum(original["cover"][2:]) < 0.001:
+    # Query the enclosing rectangle once per layer. Densify the edges before
+    # reprojection and add a small margin around the entire translation grid.
+    bounds = transform_bounds(
+        crs,
+        4326,
+        l - radius - step,
+        u - h * step - radius - step,
+        l + w * step + radius + step,
+        u + radius + step,
+        densify_pts=41,
+    )
+    layers = screen_region(bounds)
+    if len(layers) != 6:
+        raise ValueError("Six complete habitat layers are required.")
+
+    def counts(site):
+        return [sum(g.intersects(site) for g in group) for group in layers]
+
+    hits = counts(p)
+    if (
+        not any(hits)
+        and not original["excluded"]
+        and sum(original["cover"][2:]) < 0.001
+    ):
         allowed &= greens < original["cover"][1] / step**2 - 1e-6
-    # Rapidly remove candidates crossing user exclusions, then verify exactly.
-    if avoid:
-        bounds = from_origin(l - radius, u + radius, step, step)
-        mask = rasterize([(g, 1) for g in avoid], out_shape=c.shape, transform=bounds)
-        allowed &= over(mask) < 1e-6
+    # Use exact exclusion geometry below so a shared grid cell alone cannot
+    # eliminate a candidate that does not actually touch the exclusion.
     ix = np.where(allowed)
     ranked = np.lexsort((sq[ix], greens[ix]))
+    # Screen in rank order using full polygons in native geographic coordinates.
+    # Touching a boundary also disqualifies a move. Batches bound peak memory.
+    habitats = sh.STRtree([g for group in layers for g in group])
+    exclusions = sh.STRtree(avoid)
+    inverse = Transformer.from_crs(crs, 4326, always_xy=True)
+    vertices = np.asarray(q.exterior.coords)
     best = None
-    for pos in ranked:
-        dy = int(ix[0][pos]) - pad
-        dx = int(ix[1][pos]) - pad
-        rr = result(dx, dy)
-        if not rr["excluded"] and LIMIT.covers(Polygon(rr["coords"])):
-            best = rr
+    skipped = 0
+    for start in range(0, len(ranked), 512):
+        pos = ranked[start : start + 512]
+        dy, dx = ix[0][pos] - pad, ix[1][pos] - pad
+        points = vertices[None, :, :] + np.stack((dx, -dy), axis=1)[:, None, :] * step
+        polygons = sh.polygons(points)
+        ok = np.ones(len(pos), dtype=bool)
+        if avoid:
+            ok[exclusions.query(polygons, predicate="intersects")[0]] = False
+        sites = sh.transform(polygons, inverse.transform, interleaved=False)
+        ok &= sh.covers(LIMIT, sites)
+        blocked = np.zeros(len(pos), dtype=bool)
+        blocked[habitats.query(sites, predicate="intersects")[0]] = True
+        passed = np.flatnonzero(ok & ~blocked)
+        end = int(passed[0]) if len(passed) else len(pos)
+        skipped += int((ok & blocked)[:end].sum())
+        if len(passed):
+            best = result(int(dx[end]), int(dy[end]))
             break
-    return dict(best=best, total=int(inside.sum()), radius=radius)
+    # Independently check the exact coordinates being returned to the browser.
+    alternative = counts(Polygon(best["coords"])) if best else None
+    if best and (any(alternative) or best["excluded"]):
+        raise ValueError("Could not verify the final footprint. Retry the search.")
+    return dict(
+        best=best,
+        total=int(inside.sum()),
+        radius=radius,
+        screening=dict(
+            original=hits,
+            alternative=alternative,
+            skipped=skipped,
+            sources=["adsdi"] * 6,
+        ),
+    )

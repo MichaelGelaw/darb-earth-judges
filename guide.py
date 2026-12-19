@@ -69,15 +69,19 @@ partners or metrics. Distinguish mapped overlap from actual harm avoided. No sit
 by this tool. No legal or safety clearance. Recommend field review where relevant.
 
 Map lets you search for a place then Draw site (close with Finish), or start with Liwa Oasis. Search only moves the map.
-Edit site opens boundary tools. Find alternative tests translations of the same polygon within a search radius, favoring
-less vegetation then shorter distances, excluding developed land, water, crops, unknowns and drawn exclusions. Up to 6 km across.
+Edit site opens boundary tools. Find alternative sends the search rectangle to AD-SDI. It requires all six habitat layers
+and rejects any boundary contact or overlap with them. It also skips developed land, wetlands, water, crops, unknowns
+and drawn exclusions. It moves the same footprint in 10 m steps within the selected radius (default 1 km), ranking
+eligible sites by least vegetation overlap and then shortest move. If A already passes, B must reduce vegetation overlap.
+Search works on sites up to 6 km across. The results are preliminary. Never promise a site is safe or approved.
 Land cover groups ESA WorldCover 2021 with December 2026 Sentinel-2 classification where available, displayed on a 10 m grid.
 Habitats checks six categories using Abu Dhabi Spatial Data Infrastructure (AD-SDI) Open Data with Environment Agency – Abu Dhabi (EAD) fallback layers on request. The eye buttons in Habitats display a live AD-SDI overlay for the visible map even if the count came from EAD. Data versions and boundaries can differ. A blank overlay is not evidence of absence. Tap the site title to expand the details, or the expand icon for a full map. Counts are mapped intersections, not area.
 Use the named habitat results in the current site summary. For incomplete checks list only the exact names from unavailable_layers when
 identifying missing records. Never treat unavailable or unchecked results as zero. Never transfer Challenge records to a live check.
 Refill litres = visitor-days times litres per visitor-day times refill percent / 100. Two half-litre bottle equivalents per litre are hypothetical.
 Save stores plans locally in this browser. Menu offers GeoJSON, print, saved plans, sources and import.
-Liwa Challenge replays 14 Dec 2026 screening. The same 12.41 ha footprint at A overlaps 7.78 ha mapped vegetation,
+The menu contains Liwa Challenge, a historical replay of the old land-cover-only search on 14 Dec 2026.
+The live planner now rejects the old B because it overlaps a mapped dune. In the replay, the 12.41 ha footprint at A overlaps 7.78 ha mapped vegetation,
 8 detected buildings, slope 10.8 degrees, no layer hits. B is 592 m away, about 4 square metres vegetation, one building and one
 habitat hit (dunes with perennial herbs), slope 5.2 degrees. Excluding B and testing 31,416 positions within 1 km reveals C,
 973 m from A, zero mapped vegetation overlap, zero detected buildings, slope 1.7 degrees and zero matches across those six layers.

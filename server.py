@@ -1,7 +1,7 @@
 """Darb Earth WSGI application."""
 
 from pathlib import Path
-import concurrent.futures as cf
+from habitat_search import HABITAT, LAYERS, WORKERS, IncompleteSearch
 import sys, os, json, threading
 from urllib.parse import urlparse
 import requests
@@ -11,9 +11,6 @@ from terrain import terrain, weather
 from guide import register_guide
 
 STATIC = Path(__file__).resolve().parent / "static"
-HABITAT = json.loads((STATIC / "habitats.json").read_text(encoding="utf-8"))
-LAYERS = HABITAT["layers"]
-WORKERS = cf.ThreadPoolExecutor(max_workers=6)
 LIMIT = threading.BoundedSemaphore(1)
 
 
@@ -111,6 +108,7 @@ def create_app(config=None):
                 else (
                     "provider"
                     if request.path in ("/api/ead", "/api/weather")
+                    or (request.path == "/api/analyze" and request.get_json().get("radius"))
                     else "analysis"
                 )
             )
@@ -156,6 +154,8 @@ def create_app(config=None):
 
     @app.errorhandler(Exception)
     def handle(e):
+        if isinstance(e, IncompleteSearch):
+            return jsonify(error=f"No recommendation. Could not verify {e}. Try again or use a smaller search area."), 503
         if isinstance(e, HTTPException):
             return jsonify(error=e.description), e.code
         if isinstance(
@@ -179,7 +179,7 @@ def create_app(config=None):
 
     @app.get("/api/health")
     def health():
-        return dict(name="Darb Earth", version=7)
+        return dict(name="Darb Earth", version=8)
 
     @app.get("/api/ready")
     def ready():

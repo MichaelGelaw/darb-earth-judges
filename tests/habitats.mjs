@@ -27,7 +27,27 @@ try {
     await act("expandMap");
     assert.equal((await map.boundingBox()).height, 820);
     await p.keyboard.press("Escape");
+    assert.equal(
+      await p
+        .locator(
+          'nav [data-act="challenge"],#mobileViews [data-act="challenge"]',
+        )
+        .count(),
+      0,
+    );
+    await act("menu");
+    await act("challenge");
+    await p.waitForSelector('[data-site="0"]');
+    await act("planner");
+    const analysis = p.waitForResponse(
+      (r) =>
+        r.url().endsWith("/api/analyze") && r.request().postDataJSON()?.radius,
+    );
     await act("find");
+    const { screening, best } = await (await analysis).json();
+    assert(best && screening.skipped > 0);
+    assert.deepEqual(screening.alternative, [0, 0, 0, 0, 0, 0]);
+    await p.waitForSelector(".screenSummary");
     await act("reviewB");
     const screen = p.waitForResponse((r) => r.url().endsWith("/api/ead"));
     await act("runChecks");
@@ -35,10 +55,7 @@ try {
     assert.equal(result.counts.length, 6);
     assert(result.counts.every(Number.isInteger));
     assert(result.sources.every((s) => ["adsdi", "ead"].includes(s)));
-    assert(
-      result.counts[2] > 0,
-      "Check Liwa B against the published herb dune layer",
-    );
+    assert.deepEqual(result.counts, screening.alternative);
     await p.waitForSelector("[data-act=runChecks]");
     await act("habitat2");
     const ready = () =>
@@ -59,6 +76,14 @@ try {
     await act("download");
     const file = await dl;
     const json = JSON.parse(fs.readFileSync(await file.path(), "utf8"));
+    assert.equal(
+      json.features[1].properties.habitat_search.skipped,
+      screening.skipped,
+    );
+    assert.deepEqual(
+      json.features[0].properties.checks.counts,
+      screening.original,
+    );
     assert(
       json.features[1].properties.layer_sources[2].url.startsWith("https:"),
     );

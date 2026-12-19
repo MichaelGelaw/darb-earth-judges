@@ -368,7 +368,7 @@ let state = {
   A: null,
   B: null,
   exclude: [],
-  radius: 600,
+  radius: 1000,
   inputs: [1000, 1.5, 60],
   checks: {},
   example: true,
@@ -636,9 +636,11 @@ function nameAround(c) {
     .sort((a, b) => a[0] - b[0]);
   return sorted[0][0] < 20000 ? sorted[0][1] : "Al Dhafra";
 }
-async function run(fn) {
+let busyLabel;
+async function run(fn, label = "Processing…") {
   if (busy) return;
   busy = true;
+  busyLabel = label;
   render();
   try {
     await fn();
@@ -716,14 +718,47 @@ function setNew(r, name) {
 }
 async function compare() {
   await run(async () => {
-    const data = await api({
-      coords: state.A.coords,
-      radius: state.radius,
-      exclude: state.exclude,
-    });
+    let data;
+    try {
+      data = await api({
+        coords: state.A.coords,
+        radius: state.radius,
+        exclude: state.exclude,
+      });
+      const report = data.screening;
+      const complete = (values) =>
+        Array.isArray(values) &&
+        values.length === checkNames.length &&
+        values.every((n) => Number.isInteger(n) && n >= 0);
+      if (
+        !complete(report?.original) ||
+        (data.best &&
+          (!complete(report.alternative) ||
+            report.alternative.some((n) => n > 0)))
+      )
+        throw Error("Six-layer screening is unavailable. Refresh and retry.");
+    } catch (err) {
+      modal(
+        "Search incomplete",
+        "<p>" +
+          esc(err.message) +
+          "</p>" +
+          (state.B ? "<p>Your previous alternative is unchanged.</p>" : "") +
+          action("retrySearch", "refresh-cw", "Retry search") +
+          action("settings", "sliders-horizontal", "Search settings"),
+      );
+      return;
+    }
+    const { original, alternative, skipped, sources } = data.screening;
+    const time = Date.now();
     state.total = data.total;
     state.B = data.best;
+    state.checks.A = { counts: original, sources, time };
     delete state.checks.B;
+    if (state.B) {
+      state.checks.B = { counts: alternative, sources, time };
+      state.B.search = { skipped, radius: data.radius };
+    }
     selected = state.B ? "B" : "A";
     tab = state.B ? "compare" : "overview";
     if (state.B) panel(true);
@@ -731,11 +766,24 @@ async function compare() {
     shapes();
     fit();
     if (!state.B)
-      toast(
-        "No better location passed these filters. Try a wider radius or a different footprint.",
-        7200,
+      modal(
+        "No lower-impact move found",
+        "<p>We tested " +
+          fmt(data.total) +
+          " positions within " +
+          fmt(data.radius) +
+          " m. No move met all six habitat, land cover and exclusion rules while improving on A.</p>" +
+          (skipped
+            ? "<p>" +
+              fmt(skipped) +
+              " otherwise eligible positions touched mapped habitats.</p>"
+            : "") +
+          (data.radius < 2000
+            ? action("settings", "sliders-horizontal", "Try a wider search")
+            : "") +
+          action("close", "map", "Return to site A"),
       );
-  });
+  }, "Screening six habitat layers…");
 }
 let lastTab = "";
 function render() {
@@ -806,7 +854,8 @@ function render() {
       : busy
         ? '<button class="green wide" disabled>' +
           icon("loader-circle") +
-          "Processing…</button>"
+          busyLabel +
+          "</button>"
         : tab === "water"
           ? '<button class="green wide" data-act="event">' +
             icon("tent") +
@@ -828,9 +877,9 @@ function render() {
                 icon("arrow-right") +
                 '</button><button class="rim" title="Search settings" aria-label="Search settings" data-act="settings">' +
                 icon("sliders-horizontal") +
-                '</button></div><div class="fine">Same shape · ' +
+                '</button></div><div class="searchNote">6 habitat layers · ' +
                 fmt(state.radius) +
-                " m radius · Land cover only</div>";
+                " m · Area sent to AD-SDI</div>";
   if (tab === "checks") habitat.sync();
   if (tab === "water") calc();
   ink();
@@ -996,11 +1045,36 @@ function checks(c) {
     'Check matches in the field. Zero matches or a blank map cannot establish clearance.</p><small class="note">Protected areas can include proposals. EAD fallback maps may differ. <a href="https://edp.ead.ae/home/TermsCondition" target="_blank">Terms</a></small>'
   );
 }
+function searchSummary(b) {
+  const counts = state.checks.B?.counts;
+  if (
+    !counts ||
+    counts.length !== 6 ||
+    counts.some((n) => !Number.isInteger(n))
+  )
+    return '<p class="warn">Incomplete habitat check. Review site B before planning.</p>';
+  if (counts.some((n) => n > 0))
+    return '<p class="warn">Habitat overlap at B. Run a new search before planning.</p>';
+  const skipped = b.search?.skipped;
+  return (
+    '<div class="screenSummary">' +
+    icon("shield-check") +
+    "<div><b>Site B · No matches in 6 layers</b>" +
+    (skipped
+      ? "<small>" +
+        fmt(skipped) +
+        (skipped === 1 ? " other position was" : " other positions were") +
+        " ruled out for habitat overlap.</small>"
+      : "") +
+    "</div></div>"
+  );
+}
 function comparison() {
   const { A, B } = state;
   let delta = A.cover[1] - B.cover[1];
   return (
-    "<h2>Site comparison</h2><p>" +
+    searchSummary(B) +
+    "<p>" +
     fmt(B.distance, 0) +
     " m between centers · " +
     (state.total === null
@@ -1032,9 +1106,9 @@ function comparison() {
             "</b></div>",
       )
       .join("") +
-    '<p>We prioritise lower vegetation overlap, then shorter moves.</p><button class="rim wide" data-act="reviewB">Review site B habitats ' +
+    '<button class="rim wide" data-act="reviewB">Review site B habitats ' +
     icon("arrow-right") +
-    '</button><small class="note">Local permissions and access remain unverified. Check official layers for both sites.</small>'
+    '</button><small class="note">Verify habitat boundaries, access and permissions locally.</small>'
   );
 }
 function resources() {
@@ -1113,13 +1187,7 @@ let displayedPlans = [],
 function guide() {
   modal(
     "Plan in Al Dhafra",
-    "<p>Find a place for an event in Al Dhafra with less disturbance to mapped vegetation.</p><h3>1. Compare locations</h3><p>Start with the Liwa example and choose <b>Find an alternative</b>. Compare the two sites and see how much vegetation each covers.</p><h3>2. Check for sensitive habitats</h3><p>Open <b>Habitats</b> to check agency records. Even a site with little mapped vegetation can overlap a sensitive dune habitat.</p><h3>3. Inspect the terrain</h3><p>Open <b>3D Studio</b> to compare slopes, turn on contours or draw an elevation profile.</p><small>Sites are illustrative. Your plans are saved in this browser. Use public locations only. Analysis sends outlines to this server. Agency checks share the selected boundary with AD-SDI and, if needed, EAD on request.</small>" +
-      action(
-        "challenge",
-        "sparkles",
-        "Take the Liwa Challenge",
-        "Pick a site and uncover a habitat conflict",
-      ) +
+    "<p>Find a place for an event in Al Dhafra with less disturbance to mapped vegetation.</p><h3>1. Compare locations</h3><p>Start with the Liwa example and choose <b>Find an alternative</b>. The planner skips sites touching any of six mapped layers, then favours less vegetation overlap and a shorter move.</p><h3>2. Check for sensitive habitats</h3><p>Open <b>Habitats</b> to see the six results for A or B and view each layer on the map. Even a site with little mapped vegetation can overlap a sensitive dune habitat.</p><h3>3. Inspect the terrain</h3><p>Open <b>3D Studio</b> to compare slopes, turn on contours or draw an elevation profile.</p><small>Sites are illustrative. Your plans are saved in this browser. Use public locations only. Analysis sends outlines to this server. Alternative searches send the search rectangle to AD-SDI. Agency checks share the selected boundary with AD-SDI and, if needed, EAD on request.</small>" +
       action(
         "event",
         "tent",
@@ -1306,7 +1374,7 @@ function sources() {
       selected +
       ": " +
       fmt(state[selected].sentinel * 100, 1) +
-      '%. The satellite background is independent of these measurements.</p><h3>Official habitat checks</h3><p>The planner queries <a href="https://arcgis.sdi.abudhabi.ae/agspublish/rest/services/OpenData/ADSDI_OpenData/MapServer" target="_blank">Abu Dhabi Spatial Data Infrastructure (AD-SDI)</a> on request. If a count fails, that category is checked against <a href="https://edp.ead.ae/" target="_blank">Environment Agency – Abu Dhabi</a> (EAD) using Al Daleela, Critical Habitats or Habitat Map 2020. Herb dunes use subtype 4140 and coastal sabkha 3100. Counts refer to features, not hectares. Sources may differ in vintage and coverage. Eye buttons send the visible map extent to AD-SDI for a reference image. The Liwa Challenge replays a dated EAD snapshot. No official polygons are bundled. Results are preliminary and do not establish land availability, ecological suitability or approval.</p><h3>Area and alternatives</h3><p>Areas use UTM 39N or 40N. Partial cells contribute by area. Sites over 10 km across use coarser data and cannot be optimized. Search translates your shape in 10 m steps. Always verify roads, ownership and protected boundaries locally.</p><small>© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. Contains modified Copernicus Sentinel data (2026). Satellite tiles © Esri and contributors. Street tiles © OpenStreetMap contributors. Online basemaps request visible tiles from their providers.</small>',
+      '%. The satellite background is independent of these measurements.</p><h3>Official habitat checks</h3><p>The planner queries <a href="https://arcgis.sdi.abudhabi.ae/agspublish/rest/services/OpenData/ADSDI_OpenData/MapServer" target="_blank">Abu Dhabi Spatial Data Infrastructure (AD-SDI)</a> on request. If a count fails, that category is checked against <a href="https://edp.ead.ae/" target="_blank">Environment Agency – Abu Dhabi</a> (EAD) using Al Daleela, Critical Habitats or Habitat Map 2020. Herb dunes use subtype 4140 and coastal sabkha 3100. Counts refer to features, not hectares. Sources may differ in vintage and coverage. Eye buttons send the visible map extent to AD-SDI for a reference image. The Liwa Challenge replays a dated EAD snapshot. No official polygons are bundled. Results are preliminary and do not establish land availability, ecological suitability or approval.</p><h3>Area and alternatives</h3><p>Areas use UTM 39N or 40N. Partial cells contribute by area. Sites over 10 km across use coarser data and cannot be optimized. Search sends the surrounding rectangle to AD-SDI and tests the same shape in 10 m steps. Any contact with a mapped habitat disqualifies a site. All six layers are required. Remaining sites are ranked by vegetation overlap and then distance. Always verify roads, ownership and protected boundaries locally.</p><small>© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. Contains modified Copernicus Sentinel data (2026). Satellite tiles © Esri and contributors. Street tiles © OpenStreetMap contributors. Online basemaps request visible tiles from their providers.</small>',
   );
 }
 function geojson() {
@@ -1339,7 +1407,8 @@ function geojson() {
             terrain_credit: r.terrain ? demCredit : undefined,
             projection: r.epsg,
             sentinel_fraction: r.sentinel,
-            radius_m: state.radius,
+            radius_m: state.B?.search?.radius ?? state.radius,
+            habitat_search: r.search,
             refill_inputs: state.inputs,
             checks: state.checks[role],
             layer_order: checkNames,
@@ -1560,7 +1629,7 @@ async function sample() {
     const a = await api({ coords: starter });
     setNew(a, "Liwa Oasis");
     state.example = true;
-    state.radius = 600;
+    state.radius = 1000;
     dirty = false;
     modeSet("pan");
     fit();
@@ -1840,7 +1909,8 @@ function act(id) {
     pick("B");
     return;
   }
-  if (id === "find") {
+  if (id === "find" || id === "retrySearch") {
+    if (id === "retrySearch") close();
     $("stage").scrollIntoView({ block: "nearest" });
     return compare();
   }
@@ -1891,7 +1961,7 @@ function act(id) {
   if (id === "settings")
     return modal(
       "Alternative search",
-      '<p>Translate site A without rotating or resizing it. Positions are 10 m apart. The search skips drawn exclusions, built-up areas, cropland, water, wetlands and unknown cells.</p><label>Maximum move from A<select id="radius">' +
+      '<p>We move the same footprint in 10 m steps. A site that touches any of the six mapped habitats or your exclusions is skipped, along with built-up areas, cropland, water, wetlands and unknown land cover.</p><p>Of the remaining sites, we choose the least vegetation overlap, then the shortest move. If A already passes, B must reduce vegetation overlap.</p><p>Search sends the surrounding rectangle to AD-SDI. All six layers must load to recommend a site.</p><label>Maximum move from A<select id="radius">' +
         [300, 600, 1000, 2000]
           .map(
             (r) =>
@@ -1984,6 +2054,12 @@ function act(id) {
       action("plans", "folder", "My plans") +
         action("exports", "download", "Export or print plan") +
         action("import", "upload", "Import GeoJSON") +
+        action(
+          "challenge",
+          "sparkles",
+          "Liwa Challenge",
+          "Replay the original site comparison",
+        ) +
         action("sources", "layers", "Data sources") +
         action("guide", "info", "Explore Darb Earth"),
     );

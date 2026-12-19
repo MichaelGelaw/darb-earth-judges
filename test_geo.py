@@ -1,6 +1,7 @@
 """Offline tests. Run python -m unittest -v."""
 
 import unittest
+from unittest.mock import patch
 import numpy as np
 from rasterio.transform import from_origin
 from shapely.geometry import Polygon
@@ -58,7 +59,8 @@ class SpatialTests(unittest.TestCase):
             self.assertEqual(v["epsg"], 32639 if lon + 0.0015 < 54 else 32640)
             self.assertLess(v["cover"][-1], v["area"])
 
-    def test_alternative(self):
+    @patch("geo.screen_region", return_value=[[] for _ in range(6)])
+    def test_alternative(self, lookup):
         original = analyze(dict(coords=LIWA))
         result = analyze(dict(coords=LIWA, radius=600))
         b = result["best"]
@@ -72,7 +74,8 @@ class SpatialTests(unittest.TestCase):
         next_b = analyze(dict(coords=LIWA, radius=600, exclude=[b["coords"]]))["best"]
         self.assertFalse(Polygon(next_b["coords"]).intersects(Polygon(b["coords"])))
 
-    def test_exclusion(self):
+    @patch("geo.screen_region", return_value=[[] for _ in range(6)])
+    def test_exclusion(self, lookup):
         ex = [[53.75, 23.11], [53.81, 23.11], [53.81, 23.17], [53.75, 23.17]]
         self.assertIsNone(analyze(dict(coords=LIWA, radius=300, exclude=[ex]))["best"])
 
