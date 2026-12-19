@@ -53,9 +53,29 @@
       <button data-act="time">History</button
       ><button data-act="challenge">Liwa Challenge</button>
     </div>
-    <main>
+    <main id="planner" class="compact">
       <section id="stage" aria-label="Al Dhafra interactive map">
         <div id="map"></div>
+        <button
+          id="expandMap"
+          data-act="expandMap"
+          class="float"
+          title="Full map"
+          aria-label="Full map"
+          aria-pressed="false"
+        >
+          <i data-lucide="maximize-2"></i>
+        </button>
+        <div id="habitatKey" class="float" hidden>
+          <i></i>
+          <div>
+            <b id="habitatName"></b
+            ><small id="habitatStatus" role="status"></small>
+          </div>
+          <button id="hideHabitat" aria-label="Hide habitat overlay">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
         <div id="searchBox">
           <div id="searchBar" class="float">
             <i data-lucide="search"></i
@@ -110,7 +130,17 @@
         </details>
         <div id="toast" hidden role="status"></div>
       </section>
-      <aside>
+      <aside id="sitePanel" aria-label="Site details">
+        <button
+          id="fold"
+          data-act="fold"
+          aria-label="Expand site details"
+          aria-controls="insight"
+          aria-expanded="false"
+          title="Expand site details"
+        >
+          <i data-lucide="chevron-down"></i>
+        </button>
         <div id="siteTop"></div>
         <div id="tabs"></div>
         <div id="insight"></div>

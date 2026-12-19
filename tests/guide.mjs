@@ -37,7 +37,7 @@ try {
     await p.tap("#sendQuestion");
     await p.waitForSelector(".thinking", { state: "hidden" });
   };
-  await p.waitForSelector(".stats");
+  await p.waitForSelector("[data-act=find]");
   await p.tap("#ask");
   await ask("Describe this site");
   assert.equal(await p.locator("#thread .reply b").count(), 0);

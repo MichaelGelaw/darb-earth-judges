@@ -11,17 +11,41 @@ from terrain import terrain, weather
 from guide import register_guide
 
 STATIC = Path(__file__).resolve().parent / "static"
-BASE = "https://edp.ead.ae/server/rest/services/Enviroportal/"
-LAYERS = [
-    "ProtectedArea/MapServer/2",
-    "Critical_Habitats/MapServer/10",
-    "EnvironmentallySensitiveHabitats/MapServer/6",
-    "Critical_Habitats/MapServer/2",
-    "EnvironmentallySensitiveHabitats/MapServer/1",
-    "Critical_Habitats/MapServer/1",
-]
-WORKERS = cf.ThreadPoolExecutor(max_workers=4)
+HABITAT = json.loads((STATIC / "habitats.json").read_text(encoding="utf-8"))
+LAYERS = HABITAT["layers"]
+WORKERS = cf.ThreadPoolExecutor(max_workers=6)
 LIMIT = threading.BoundedSemaphore(1)
+
+
+def _query_count(url, params):
+    # ArcGIS also sends HTTP 200 for invalid/retired layers and failed queries.
+    try:
+        if len(params["geometry"]) < 1150:
+            r = requests.get(url + "/query", params=params, timeout=(3, 7))
+        else:
+            r = requests.post(url + "/query", data=params, timeout=(3, 7))
+        r.raise_for_status()
+        data = r.json()
+        if not isinstance(data, dict) or "error" in data or data.get("exceededTransferLimit"):
+            return None
+        n = data.get("count")
+        return n if type(n) is int and n >= 0 else None
+    except (requests.RequestException, ValueError):
+        return None
+
+
+def _screen(layer, params):
+    # A count of zero is a successful result. Only retry a missing count.
+    url = f"{HABITAT['atlas']}/{layer['id']}"
+    count = _query_count(url, params)
+    if count is not None:
+        return count, "adsdi"
+    backup = HABITAT["ead"] + layer["backup"]
+    for _ in range(2):
+        count = _query_count(backup, {**params, "where": layer["where"]})
+        if count is not None:
+            return count, "ead"
+    return None, None
 
 
 def check(payload):
@@ -39,22 +63,8 @@ def check(payload):
         returnCountOnly="true",
         f="json",
     )
-
-    def count(layer):
-        url = BASE + layer + "/query"
-        try:
-            r = (requests.get if len(geometry) < 1150 else requests.post)(
-                url,
-                **({"params": params} if len(geometry) < 1150 else {"data": params}),
-                timeout=(4, 8),
-            )
-            r.raise_for_status()
-            n = r.json().get("count")
-            return n if type(n) == int and n >= 0 else None
-        except Exception:
-            return None
-
-    return {"counts": list(WORKERS.map(count, LAYERS))}
+    results = list(WORKERS.map(lambda layer: _screen(layer, params), LAYERS))
+    return {"counts": [n for n, _ in results], "sources": [s for _, s in results]}
 
 
 from collections import OrderedDict, deque
@@ -136,7 +146,7 @@ def create_app(config=None):
                 "X-Content-Type-Options": "nosniff",
                 "Referrer-Policy": "strict-origin-when-cross-origin",
                 "Permissions-Policy": "geolocation=(), camera=(), microphone=()",
-                "Content-Security-Policy": "default-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'",
+                "Content-Security-Policy": "default-src 'self'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://arcgis.sdi.abudhabi.ae; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'",
             }
         )
         r.headers["X-Robots-Tag"] = "noindex, nofollow"
@@ -169,7 +179,7 @@ def create_app(config=None):
 
     @app.get("/api/health")
     def health():
-        return dict(name="Darb Earth", version=4)
+        return dict(name="Darb Earth", version=7)
 
     @app.get("/api/ready")
     def ready():

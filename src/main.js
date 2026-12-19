@@ -5,6 +5,8 @@ import "leaflet/dist/leaflet.css";
 import "./style.css";
 import "./new.css";
 import "./calm.css";
+import "./map.css";
+import { habitatOverlay, checkNames, sourceAt } from "./habitats.js";
 import { mountChallenge } from "./challenge.js";
 import { timeMachine } from "./archive.js";
 import { layoutGeoJSON } from "./layout.js";
@@ -205,23 +207,6 @@ const colors = [
     "Cropland",
     "Unknown",
   ];
-const checkNames = [
-  "Protected areas",
-  "Shrub-covered dunes",
-  "Dunes with perennial herbs",
-  "Mangroves",
-  "Coastal sabkha",
-  "Seagrass",
-];
-const layers = [
-  "ProtectedArea/MapServer/2",
-  "Critical_Habitats/MapServer/10",
-  "EnvironmentallySensitiveHabitats/MapServer/6",
-  "Critical_Habitats/MapServer/2",
-  "EnvironmentallySensitiveHabitats/MapServer/1",
-  "Critical_Habitats/MapServer/1",
-];
-const ead = "https://edp.ead.ae/server/rest/services/Enviroportal/";
 const attr =
   '<a href="https://esa-worldcover.org/en/data-access">© ESA WorldCover 2021</a> · Modified Copernicus Sentinel (2021, 2026)';
 const places = [
@@ -239,7 +224,7 @@ const places = [
   ["Marawah Island", 24.3, 53.25, 12],
 ];
 const map = L.map("map", {
-  minZoom: 7,
+  minZoom: 6,
   maxZoom: 19,
   zoomControl: false,
   attributionControl: false,
@@ -252,6 +237,47 @@ const map = L.map("map", {
   preferCanvas: false,
 }).setView([23.1403, 53.7771], 16);
 L.control.attribution({ prefix: false }).addTo(map);
+const habitat = habitatOverlay(map);
+const planner = $("planner");
+const compact = () => planner.classList.contains("compact");
+function panel(open) {
+  planner.classList.toggle("compact", !open);
+  $("fold").setAttribute("aria-expanded", String(open));
+  $("fold").title = open ? "Minimise site details" : "Expand site details";
+  $("fold").setAttribute("aria-label", $("fold").title);
+}
+function expandMap(on) {
+  const el = $("expandMap");
+  planner.classList.toggle("immersive", on);
+  el.setAttribute("aria-pressed", String(on));
+  el.title = on ? "Restore planner" : "Full map";
+  el.setAttribute("aria-label", el.title);
+  el.innerHTML = icon(on ? "minimize-2" : "maximize-2");
+  ink();
+  map.invalidateSize({ pan: true, animate: false });
+  document.querySelector("header").inert = on;
+}
+function mapPadding() {
+  const { x: w, y: h } = map.getSize();
+  const full = planner.classList.contains("immersive") || mode !== "pan";
+  const narrow = innerWidth <= 850;
+  if (narrow) {
+    const bottom = full ? 66 : Math.min(h * 0.48, compact() ? 194 : 250);
+    return {
+      paddingTopLeft: [31, Math.min(h * 0.28, mode !== "pan" ? 150 : 117)],
+      paddingBottomRight: [44, bottom],
+    };
+  }
+  const panelWidth = full
+    ? 0
+    : compact()
+      ? Math.min(245, w * 0.2)
+      : $("sitePanel").offsetWidth + 24;
+  return {
+    paddingTopLeft: [Math.min(100, w * 0.12), Math.min(83, h * 0.2)],
+    paddingBottomRight: [Math.max(58, panelWidth), Math.min(74, h * 0.16)],
+  };
+}
 L.control
   .scale({ imperial: false, position: "bottomright", maxWidth: 100 })
   .addTo(map);
@@ -376,8 +402,7 @@ function fit() {
   const all = [state.A, state.B].filter(Boolean).flatMap((s) => s.coords);
   if (all.length)
     map.fitBounds(coords(all), {
-      paddingTopLeft: [75, 110],
-      paddingBottomRight: [75, 100],
+      ...mapPadding(),
       maxZoom: 17.5,
       animate: false,
     });
@@ -389,7 +414,7 @@ function region() {
       [22.55, 51.47],
       [24.78, 54.25],
     ],
-    { padding: [12, 25] },
+    { ...mapPadding(), animate: false },
   );
 }
 const marker = (k, s) =>
@@ -459,6 +484,7 @@ function modeSet(m) {
     locationPin = null;
   }
   mode = m;
+  planner.classList.toggle("sketch", m !== "pan");
   draft = [];
   undo = [];
   draftGroup.clearLayers();
@@ -700,6 +726,7 @@ async function compare() {
     delete state.checks.B;
     selected = state.B ? "B" : "A";
     tab = state.B ? "compare" : "overview";
+    if (state.B) panel(true);
     dirty = true;
     shapes();
     fit();
@@ -735,9 +762,9 @@ function render() {
         (k === "B" ? "on" : "") +
         '">Site B</button></div>'
       : "") +
-    '</div><div class="heading"><h1>' +
+    '</div><div class="heading"><h1><button data-act="fold" title="Toggle site details">' +
     esc(state.name) +
-    '</h1><button data-act="rename" aria-label="Rename site">' +
+    '</button></h1><button data-act="rename" aria-label="Rename site">' +
     icon("pencil") +
     '</button></div><button class="copy" data-act="copy">' +
     icon("map-pin") +
@@ -790,7 +817,7 @@ function render() {
               (check ? "Refresh" : "Check") +
               " site " +
               selected +
-              ' with EAD</button><div class="fine">Sends this outline to EAD. Only use sites you may share.</div>'
+              '</button><div class="fine">Shares the outline with AD-SDI and, if needed, EAD.</div>'
             : tab === "compare"
               ? '<button class="green wide" data-act="reject">' +
                 icon("refresh-cw") +
@@ -804,6 +831,7 @@ function render() {
                 '</button></div><div class="fine">Same shape · ' +
                 fmt(state.radius) +
                 " m radius · Land cover only</div>";
+  if (tab === "checks") habitat.sync();
   if (tab === "water") calc();
   ink();
 }
@@ -842,11 +870,13 @@ function overview(r, check) {
   return (
     stats(
       ["Site area", ha(r.area), "ha"],
-      [
-        "Perimeter",
-        r.perimeter < 1000 ? fmt(r.perimeter, 0) : fmt(r.perimeter / 1000),
-        r.perimeter < 1000 ? "m" : "km",
-      ],
+      compact()
+        ? ["Vegetation", ha(r.cover[1]), "ha"]
+        : [
+            "Perimeter",
+            r.perimeter < 1000 ? fmt(r.perimeter, 0) : fmt(r.perimeter / 1000),
+            r.perimeter < 1000 ? "m" : "km",
+          ],
     ) +
     '<h2>Land cover</h2><div class="stack">' +
     rows
@@ -910,21 +940,33 @@ function overview(r, check) {
 }
 function checks(c) {
   return (
-    "<h2>Habitat screening</h2><p>Environment Agency – Abu Dhabi (EAD) records overlapping site " +
+    "<div class='checkIntro'>Site " +
     selected +
-    ". Each figure counts mapped features.</p>" +
+    " · " +
+    (c
+      ? c.counts.filter(Number.isInteger).length + " of 6 checked"
+      : "Select an eye to view a layer") +
+    "</div>" +
     checkNames
       .map((name, i) => {
-        let n = c?.counts[i];
+        const n = c?.counts[i],
+          source = sourceAt(c, i);
         return (
-          '<div class="check"><a target="_blank" rel="noopener" href="' +
-          ead +
-          layers[i] +
+          '<div class="check"><button class="seeLayer" data-habitat="' +
+          i +
+          '" data-act="habitat' +
+          i +
           '">' +
+          icon("eye") +
+          "</button><div><span>" +
           name +
+          '</span><a target="_blank" rel="noopener" href="' +
+          source.url +
+          '">' +
+          source.label +
           " " +
           icon("arrow-up-right") +
-          '</a><b class="' +
+          '</a></div><b class="' +
           (n > 0 ? "amber" : "") +
           '">' +
           (c
@@ -951,7 +993,7 @@ function checks(c) {
       : "") +
     '<p class="warn">' +
     icon("triangle-alert") +
-    'Review any matches. Missing data or a zero count cannot establish clearance.</p><small class="note">Protected areas include proposed sites. <a href="https://edp.ead.ae/home/TermsCondition" target="_blank">Terms</a></small>'
+    'Check matches in the field. Zero matches or a blank map cannot establish clearance.</p><small class="note">Protected areas can include proposals. EAD fallback maps may differ. <a href="https://edp.ead.ae/home/TermsCondition" target="_blank">Terms</a></small>'
   );
 }
 function comparison() {
@@ -1071,7 +1113,7 @@ let displayedPlans = [],
 function guide() {
   modal(
     "Plan in Al Dhafra",
-    "<p>Find a place for an event in Al Dhafra with less disturbance to mapped vegetation.</p><h3>1. Compare locations</h3><p>Start with the Liwa example and choose <b>Find an alternative</b>. Compare the two sites and see how much vegetation each covers.</p><h3>2. Check for sensitive habitats</h3><p>Open <b>Habitats</b> to check agency records. Even a site with little mapped vegetation can overlap a sensitive dune habitat.</p><h3>3. Inspect the terrain</h3><p>Open <b>3D Studio</b> to compare slopes, turn on contours or draw an elevation profile.</p><small>Sites are illustrative. Your plans are saved in this browser. Use public locations only. Analysis sends outlines to this server. Agency checks share the selected boundary with EAD on request.</small>" +
+    "<p>Find a place for an event in Al Dhafra with less disturbance to mapped vegetation.</p><h3>1. Compare locations</h3><p>Start with the Liwa example and choose <b>Find an alternative</b>. Compare the two sites and see how much vegetation each covers.</p><h3>2. Check for sensitive habitats</h3><p>Open <b>Habitats</b> to check agency records. Even a site with little mapped vegetation can overlap a sensitive dune habitat.</p><h3>3. Inspect the terrain</h3><p>Open <b>3D Studio</b> to compare slopes, turn on contours or draw an elevation profile.</p><small>Sites are illustrative. Your plans are saved in this browser. Use public locations only. Analysis sends outlines to this server. Agency checks share the selected boundary with AD-SDI and, if needed, EAD on request.</small>" +
       action(
         "challenge",
         "sparkles",
@@ -1264,7 +1306,7 @@ function sources() {
       selected +
       ": " +
       fmt(state[selected].sentinel * 100, 1) +
-      '%. The satellite background is independent of these measurements.</p><h3>Official habitat checks</h3><p>Live counts from <a href="https://edp.ead.ae/" target="_blank">EAD</a> are requested only when you run a habitat check. No official polygons are bundled. Results are preliminary and do not establish land availability, ecological suitability or approval.</p><h3>Area and alternatives</h3><p>Areas use UTM 39N or 40N. Partial cells contribute by area. Sites over 10 km across use coarser data and cannot be optimized. Search translates your shape in 10 m steps. Always verify roads, ownership and protected boundaries locally.</p><small>© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. Contains modified Copernicus Sentinel data (2026). Satellite tiles © Esri and contributors. Street tiles © OpenStreetMap contributors. Online basemaps request visible tiles from their providers.</small>',
+      '%. The satellite background is independent of these measurements.</p><h3>Official habitat checks</h3><p>The planner queries <a href="https://arcgis.sdi.abudhabi.ae/agspublish/rest/services/OpenData/ADSDI_OpenData/MapServer" target="_blank">Abu Dhabi Spatial Data Infrastructure (AD-SDI)</a> on request. If a count fails, that category is checked against <a href="https://edp.ead.ae/" target="_blank">Environment Agency – Abu Dhabi</a> (EAD) using Al Daleela, Critical Habitats or Habitat Map 2020. Herb dunes use subtype 4140 and coastal sabkha 3100. Counts refer to features, not hectares. Sources may differ in vintage and coverage. Eye buttons send the visible map extent to AD-SDI for a reference image. The Liwa Challenge replays a dated EAD snapshot. No official polygons are bundled. Results are preliminary and do not establish land availability, ecological suitability or approval.</p><h3>Area and alternatives</h3><p>Areas use UTM 39N or 40N. Partial cells contribute by area. Sites over 10 km across use coarser data and cannot be optimized. Search translates your shape in 10 m steps. Always verify roads, ownership and protected boundaries locally.</p><small>© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. Contains modified Copernicus Sentinel data (2026). Satellite tiles © Esri and contributors. Street tiles © OpenStreetMap contributors. Online basemaps request visible tiles from their providers.</small>',
   );
 }
 function geojson() {
@@ -1301,6 +1343,9 @@ function geojson() {
             refill_inputs: state.inputs,
             checks: state.checks[role],
             layer_order: checkNames,
+            layer_sources: state.checks[role]
+              ? checkNames.map((_, idx) => sourceAt(state.checks[role], idx))
+              : undefined,
             source:
               "ESA WorldCover v200 CC BY 4.0 https://doi.org/10.5281/zenodo.7254221 · © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. Contains modified Copernicus Sentinel data (2026).",
             review: "Preliminary. Verify all boundaries locally.",
@@ -1366,7 +1411,15 @@ function print() {
           "</p><p>Official checks: " +
           (c
             ? checkNames
-                .map((name, i) => name + " " + (c.counts[i] ?? "unknown"))
+                .map(
+                  (name, i) =>
+                    name +
+                    " " +
+                    (c.counts[i] ?? "unknown") +
+                    " (" +
+                    sourceAt(c, i).label +
+                    ")",
+                )
                 .join(" · ") +
               " (" +
               new Date(c.time).toLocaleString() +
@@ -1550,6 +1603,7 @@ async function showView(key) {
   if (busy || !state.A) return;
   if (mode !== "pan")
     return toast("Finish drawing or cancel before changing views.");
+  if (planner.classList.contains("immersive")) expandMap(false);
   close();
   if (endTwin) closeTwin();
   exitFeature();
@@ -1558,6 +1612,7 @@ async function showView(key) {
   if (key === "planner") {
     map.invalidateSize();
     if (locationPin == null) fit();
+    habitat.refresh();
     return;
   }
   if (key === "twin" || key === "event") return viewTwin(key === "event");
@@ -1657,6 +1712,7 @@ function closeTwin(comparePlans = false) {
   render();
   window.scrollTo(0, 0);
   if (comparePlans) {
+    panel(true);
     if (state.B) {
       tab = "compare";
       render();
@@ -1665,6 +1721,26 @@ function closeTwin(comparePlans = false) {
   }
 }
 function act(id) {
+  if (id === "expandMap")
+    return expandMap(!planner.classList.contains("immersive"));
+  if (id === "fold") {
+    if (!compact()) {
+      tab = "overview";
+      panel(false);
+    } else panel(true);
+    render();
+    return;
+  }
+  if (/^habitat[0-5]$/.test(id)) {
+    const i = Number(id.slice(-1));
+    habitat.show(i);
+    if (innerWidth <= 850 && habitat.active() >= 0) {
+      tab = "overview";
+      panel(false);
+      render();
+    }
+    return;
+  }
   if (id === "editTools" && mode !== "pan") return;
   if (["edit", "move", "exclude"].includes(id)) close();
   if (id === "retryStart") {
@@ -1752,6 +1828,7 @@ function act(id) {
   if (!state.A) return;
   if (["overview", "checks", "water", "compare"].includes(id)) {
     tab = id;
+    panel(true);
     render();
     $("insight").scrollTop = 0;
     return;
@@ -1759,6 +1836,7 @@ function act(id) {
   if (["A", "B"].includes(id)) return pick(id);
   if (id === "reviewB") {
     tab = "checks";
+    panel(true);
     pick("B");
     return;
   }
@@ -1770,12 +1848,16 @@ function act(id) {
     return run(async () => {
       const snapshot = selected;
       const res = await api({ coords: state[snapshot].coords }, "ead");
-      state.checks[snapshot] = { counts: res.counts, time: Date.now() };
+      state.checks[snapshot] = {
+        counts: res.counts,
+        sources: res.sources,
+        time: Date.now(),
+      };
       dirty = true;
       toast(
         res.counts.some((x) => x === null)
-          ? "Some official checks are unavailable. Retry later."
-          : "Official counts updated for site " + snapshot,
+          ? "Some layers are unavailable. Retry later."
+          : "All six layers checked for site " + snapshot,
       );
     });
   }
@@ -1956,6 +2038,12 @@ document.addEventListener("keydown", (e) => {
     !document.querySelector("#timeSources[open]") &&
     !$("feature").firstElementChild?.shadowRoot?.querySelector("dialog[open]")
   ) {
+    if (view === "planner" && planner.classList.contains("immersive"))
+      return expandMap(false);
+    if (view === "planner" && mode === "pan" && !compact()) {
+      act("fold");
+      return;
+    }
     if (endTwin && $("twin").classList.contains("expanded"))
       return $("twin").querySelector("[data-model=expand]").click();
     if (endTwin) return closeTwin();
@@ -2001,7 +2089,7 @@ installGuide({
       if (view !== "planner") await showView("planner");
       if (action === "find" && state.B) action = "compare";
       await act(action);
-      if (action !== "find" && innerWidth <= 850) $("siteTop").scrollIntoView();
+
       return;
     }
     if (action === "brief") {

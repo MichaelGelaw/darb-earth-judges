@@ -72,7 +72,7 @@ Map lets you search for a place then Draw site (close with Finish), or start wit
 Edit site opens boundary tools. Find alternative tests translations of the same polygon within a search radius, favoring
 less vegetation then shorter distances, excluding developed land, water, crops, unknowns and drawn exclusions. Up to 6 km across.
 Land cover groups ESA WorldCover 2021 with December 2026 Sentinel-2 classification where available, displayed on a 10 m grid.
-Habitats queries six Environment Agency – Abu Dhabi layers only on request. Counts are mapped intersections, not area.
+Habitats checks six categories using Abu Dhabi Spatial Data Infrastructure (AD-SDI) Open Data with Environment Agency – Abu Dhabi (EAD) fallback layers on request. The eye buttons in Habitats display a live AD-SDI overlay for the visible map even if the count came from EAD. Data versions and boundaries can differ. A blank overlay is not evidence of absence. Tap the site title to expand the details, or the expand icon for a full map. Counts are mapped intersections, not area.
 Use the named habitat results in the current site summary. For incomplete checks list only the exact names from unavailable_layers when
 identifying missing records. Never treat unavailable or unchecked results as zero. Never transfer Challenge records to a live check.
 Refill litres = visitor-days times litres per visitor-day times refill percent / 100. Two half-litre bottle equivalents per litre are hypothetical.
@@ -179,6 +179,13 @@ def context(d):
                 if type(n) is int and 0 <= n < 10000000
             }
             missing = [layer for layer in HABITATS if layer not in recorded]
+            providers = v.get("sources")
+            if isinstance(providers, list) and len(providers) == len(HABITATS):
+                site["sources"] = {
+                    name: ("EAD" if provider == "ead" else "AD-SDI")
+                    for name, provider in zip(HABITATS, providers)
+                    if provider in ("ead", "adsdi")
+                }
             site["habitat_check"] = "incomplete" if missing else "complete"
             site["unavailable_layers"] = missing
             site["mapped_intersection_counts"] = recorded

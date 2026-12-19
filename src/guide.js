@@ -76,6 +76,7 @@ export function screenContext({ view, progress, state, selected, tab }) {
       distance_m: site.distance,
       archived: state.checks[key]?.archived === true,
       counts: state.checks[key]?.counts,
+      sources: state.checks[key]?.sources,
     };
     if (key === "A" && state.example) item.example = state.origin || "A";
     if (site.layout) {

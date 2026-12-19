@@ -184,7 +184,7 @@ export function openTwin({
             )
           : "") +
         field(
-          "EAD layers",
+          "Habitat layers",
           checks
             ? checks.some((v) => v > 0)
               ? "Review matches"

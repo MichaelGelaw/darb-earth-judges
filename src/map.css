@@ -1,0 +1,511 @@
+/* A map that keeps its geographic centre when the user opens details. */
+@media screen {
+  #planner {
+    position: relative;
+    grid-template-columns: 1fr;
+    height: calc(100dvh - 70px);
+    overflow: hidden;
+    --edge: 20px;
+  }
+  #planner #stage {
+    position: absolute;
+    inset: 0;
+    height: auto;
+    min-height: 0;
+  }
+  #planner.immersive {
+    position: fixed;
+    inset: 0;
+    height: 100dvh;
+    z-index: 1100;
+  }
+  #planner.immersive #sitePanel,
+  #planner.sketch #sitePanel {
+    display: none;
+  }
+  #expandMap {
+    position: absolute;
+    right: var(--edge);
+    top: var(--edge);
+    width: 46px;
+    height: 46px;
+    z-index: 3;
+  }
+  #expandMap:hover,
+  #sitePanel #fold:hover {
+    background: #e7f2e7;
+  }
+  #planner #toolbar,
+  #planner #tools {
+    right: calc(var(--edge) + 56px);
+  }
+  #planner #zoom {
+    top: 100px;
+    left: var(--edge);
+    right: auto;
+    bottom: auto;
+  }
+  #planner #zoom button {
+    width: 39px;
+    height: 39px;
+  }
+  #planner .leaflet-right .leaflet-control-scale {
+    margin: 0 20px 3px 0;
+  }
+  #planner #sitePanel {
+    position: absolute;
+    z-index: 4;
+    right: var(--edge);
+    bottom: 51px;
+    top: 86px;
+    width: clamp(350px, 27vw, 400px);
+    display: flex;
+    border-radius: 21px;
+    overflow: hidden;
+    box-shadow:
+      0 5px 40px #14241529,
+      0 1px 5px #07231f26;
+  }
+  #planner #siteTop {
+    padding: 18px 20px 8px;
+  }
+  #planner #siteTop .row {
+    padding-right: 40px;
+    min-height: 20px;
+  }
+  #planner #siteTop h1 {
+    max-width: calc(100% - 38px);
+    overflow: hidden;
+  }
+  #planner #siteTop h1 button {
+    color: var(--ink);
+    padding: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    line-height: 1.3;
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: left;
+  }
+  #planner #siteTop h1 button:hover {
+    background: none;
+    color: var(--g);
+  }
+  #planner #tabs {
+    padding: 0 20px;
+    gap: 16px;
+  }
+  #planner #tabs button {
+    height: 40px;
+    font-size: 12px;
+  }
+  #planner #insight {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 15px 20px;
+  }
+  #planner #insight h2 {
+    font-size: 17px;
+  }
+  #planner #foot {
+    padding: 13px 18px;
+  }
+  #sitePanel #fold {
+    position: absolute;
+    right: 14px;
+    top: 13px;
+    width: 32px;
+    height: 32px;
+    background: #f1f6f0;
+    border-radius: 50%;
+    z-index: 2;
+  }
+  #planner.compact #fold svg {
+    transform: rotate(180deg);
+  }
+  #planner.compact #sitePanel {
+    top: auto;
+    width: 316px;
+  }
+  #planner.compact #siteTop {
+    padding: 17px 18px 6px;
+  }
+  #planner.compact #siteTop h1 {
+    font-size: 22px;
+    letter-spacing: -0.8px;
+  }
+  #planner.compact #siteTop .copy,
+  #planner.compact #insight > :not(.stats),
+  #planner.compact #foot .fine {
+    display: none;
+  }
+  #planner.compact #insight {
+    padding: 0 18px;
+    order: 1;
+    overflow: hidden;
+    flex: none;
+  }
+  #planner.compact #tabs {
+    order: 2;
+    padding: 0 18px;
+    border: 0;
+    gap: 15px;
+  }
+  #planner.compact #tabs button {
+    height: 35px;
+    font-size: 12px;
+  }
+  #planner.compact #tabs button.on {
+    color: var(--muted);
+    font-weight: 570;
+  }
+  #planner.compact #tabs button.on:after {
+    display: none;
+  }
+  #planner.compact #tabs button:hover {
+    color: var(--g);
+  }
+  #planner.compact #insight .stats {
+    padding: 5px 0 10px;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  #planner.compact .stats div {
+    display: flex;
+    flex-direction: column-reverse;
+    flex: 1;
+  }
+  #planner.compact .stats span {
+    font-size: 11px;
+    margin: 0;
+  }
+  #planner.compact .stats b {
+    font-size: 20px;
+    letter-spacing: -0.6px;
+  }
+  #planner.compact .stats em {
+    font-size: 12px;
+  }
+  #planner.compact #foot {
+    order: 3;
+    border: none;
+    padding: 6px 16px 15px;
+  }
+  #planner.compact #foot button {
+    height: 39px;
+    min-height: 39px;
+  }
+  #planner .check {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 5px 0;
+    align-items: center;
+  }
+  #planner .checkIntro {
+    font-size: 13px;
+    font-weight: 700;
+    padding-bottom: 4px;
+  }
+  #planner .check span {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  #planner .check a {
+    font-size: 10.5px;
+    color: #516f67;
+  }
+  #planner .check a:hover {
+    text-decoration: underline;
+  }
+  #planner .check a svg {
+    width: 10px;
+    height: 10px;
+  }
+  #planner .check .seeLayer {
+    width: 33px;
+    height: 33px;
+    border-radius: 50%;
+    background: #eef4ef;
+  }
+  #planner .check .seeLayer:hover {
+    background: #d6e6db;
+  }
+  #planner .check .seeLayer[aria-pressed="true"] {
+    background: #0b5143;
+    color: #67ffe3;
+  }
+  #planner .check .seeLayer svg {
+    width: 16px;
+  }
+  #planner #insight p {
+    margin: 8px 0 12px;
+    font-size: 12px;
+  }
+  #planner #insight .warn {
+    margin-bottom: 6px;
+  }
+  #planner #insight small.note {
+    margin-top: 6px;
+  }
+  #habitatKey {
+    position: absolute;
+    z-index: 2;
+    bottom: 30px;
+    left: 180px;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+  }
+  #habitatKey > i {
+    height: 13px;
+    width: 13px;
+    background: #ff84ab;
+    border: 1px solid #aa1c51;
+    border-radius: 4px;
+  }
+  #habitatKey small {
+    display: block;
+    font-size: 10.5px;
+    color: #597269;
+  }
+  #hideHabitat {
+    height: 30px;
+    width: 30px;
+  }
+  #planner #toast {
+    bottom: 100px;
+    max-width: min(80%, 375px);
+  }
+  #planner #legend {
+    bottom: 90px;
+  }
+  #planner:not(.compact) #toast {
+    left: 34%;
+  }
+  #planner #map {
+    background: #cdb496;
+  }
+  #planner #map .leaflet-pane.leaflet-habitat-pane img {
+    filter: drop-shadow(0 1px 2px #003a3733);
+  }
+}
+@media screen and (max-width: 850px) {
+  #planner {
+    height: calc(100dvh - 96px);
+    --edge: 12px;
+    --dock: 147px;
+  }
+  #planner #stage {
+    bottom: 0;
+  }
+  #planner #searchBox {
+    width: calc(100% - 72px);
+  }
+  #planner #expandMap {
+    width: 40px;
+    height: 40px;
+  }
+  #planner #toolbar,
+  #planner #tools {
+    right: auto;
+  }
+  #planner #sitePanel {
+    inset: auto 0 0 0;
+    width: auto;
+    border-radius: 21px 21px 0 0;
+    max-height: calc(100% - 114px);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  #planner #siteTop {
+    padding: 14px 18px 4px;
+  }
+  #planner #siteTop .heading {
+    margin: 1px 0;
+  }
+  #planner #siteTop h1 {
+    font-size: 20px;
+  }
+  #planner #tabs {
+    justify-content: space-between;
+    padding-inline: 18px;
+  }
+  #planner #tabs button {
+    height: 37px;
+  }
+  #planner #foot {
+    padding: 11px 16px;
+  }
+  #planner #insight {
+    padding: 12px 18px;
+  }
+  #planner.compact #sitePanel {
+    width: auto;
+    height: calc(var(--dock) + env(safe-area-inset-bottom));
+    max-height: none;
+  }
+  #planner.compact #siteTop {
+    padding: 12px 18px 0;
+  }
+  #planner.compact #siteTop .heading {
+    max-width: calc(100% - 36px);
+  }
+  #planner.compact #siteTop .row,
+  #planner.compact #insight {
+    display: none;
+  }
+  #planner.compact #siteTop h1 {
+    font-size: 20px;
+  }
+  #planner.compact #tabs {
+    justify-content: space-around;
+    gap: 8px;
+  }
+  #planner.compact #tabs button {
+    color: var(--ink);
+    font-size: 12px;
+    height: 42px;
+  }
+  #planner.compact #foot {
+    padding: 4px 16px 10px;
+  }
+  #planner.compact #fold {
+    top: 9px;
+  }
+  #planner #zoom {
+    top: 120px;
+    right: var(--edge);
+    left: auto;
+    bottom: auto;
+  }
+  #planner #zoom button {
+    width: 33px;
+    height: 33px;
+  }
+  #planner:not(.compact) #zoom {
+    display: none;
+  }
+  #planner #legend {
+    bottom: calc(var(--dock) + 92px);
+  }
+  #planner .mapMenu {
+    bottom: calc(var(--dock) + 47px);
+  }
+  #planner #habitatKey {
+    bottom: calc(var(--dock) + 47px);
+    left: 138px;
+    right: 10px;
+    width: max-content;
+    max-width: calc(100% - 150px);
+    padding: 6px 7px;
+    gap: 6px;
+    font-size: 11px;
+  }
+  #planner #habitatKey small {
+    font-size: 9px;
+  }
+  #planner #habitatKey b {
+    display: block;
+    max-width: calc(100vw - 230px);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  #planner #hideHabitat {
+    width: 27px;
+  }
+  #planner #map .leaflet-bottom {
+    bottom: calc(var(--dock) + env(safe-area-inset-bottom));
+  }
+  #planner #toast {
+    bottom: calc(var(--dock) + 106px);
+  }
+  #planner:not(.compact) #toast {
+    top: 9px;
+    left: 50%;
+    bottom: auto;
+  }
+  #planner:not(.compact):not(.sketch):not(.immersive) .mapMenu,
+  #planner:not(.compact):not(.sketch):not(.immersive) #legend,
+  #planner:not(.compact):not(.sketch):not(.immersive) #habitatKey {
+    display: none;
+  }
+  #planner.immersive,
+  #planner.sketch {
+    --dock: 0px;
+  }
+  #planner.immersive #zoom,
+  #planner.sketch #zoom {
+    display: grid;
+  }
+  #planner.sketch #zoom {
+    top: 158px;
+  }
+}
+@media screen and (max-height: 640px) {
+  #planner #sitePanel {
+    max-height: calc(100% - 80px);
+    top: auto;
+  }
+  #planner #siteTop .copy {
+    display: none;
+  }
+  #planner #siteTop {
+    padding-block: 10px 4px;
+  }
+  #planner #insight {
+    min-height: 52px;
+  }
+  #planner #legend {
+    display: none;
+  }
+  #planner #zoom button {
+    height: 27px;
+  }
+  #planner #zoom {
+    top: 112px;
+  }
+}
+@media screen and (max-height: 510px) and (max-width: 850px) {
+  #planner {
+    --dock: 90px;
+  }
+  #planner.compact #siteTop {
+    display: none;
+  }
+  #planner.compact #tabs {
+    padding-right: 58px;
+  }
+  #planner.compact #foot {
+    padding-top: 0;
+  }
+  #planner #zoom {
+    top: 58px;
+  }
+  #planner #sitePanel {
+    max-height: 100%;
+  }
+  #planner #siteTop .heading {
+    margin: 0;
+  }
+  #planner #siteTop .row {
+    display: none;
+  }
+  #planner #siteTop {
+    padding: 7px 14px 0;
+  }
+  #planner #tabs button {
+    height: 32px;
+  }
+  #planner #foot {
+    padding-block: 6px;
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "atlas": "https://arcgis.sdi.abudhabi.ae/agspublish/rest/services/OpenData/ADSDI_OpenData/MapServer",
+  "ead": "https://edp.ead.ae/server/rest/services/",
+  "layers": [
+    {
+      "name": "Protected areas",
+      "id": 127,
+      "backup": "AlDaleela/Al_Daleela_Features/FeatureServer/90",
+      "where": "1=1",
+      "original": "Enviroportal/ProtectedArea/MapServer/2"
+    },
+    {
+      "name": "Shrub-covered dunes",
+      "id": 147,
+      "backup": "Enviroportal/Critical_Habitats/MapServer/10",
+      "where": "1=1",
+      "original": "Enviroportal/Critical_Habitats/MapServer/10"
+    },
+    {
+      "name": "Dunes with perennial herbs",
+      "id": 150,
+      "backup": "Enviroportal/HabitatMap2020/MapServer/1",
+      "where": "HabitatSubtypeNo=4140",
+      "original": "Enviroportal/EnvironmentallySensitiveHabitats/MapServer/6"
+    },
+    {
+      "name": "Mangroves",
+      "id": 140,
+      "backup": "Enviroportal/Critical_Habitats/MapServer/2",
+      "where": "1=1",
+      "original": "Enviroportal/Critical_Habitats/MapServer/2"
+    },
+    {
+      "name": "Coastal sabkha",
+      "id": 133,
+      "backup": "Enviroportal/HabitatMap2020/MapServer/1",
+      "where": "HabitatSubtypeNo=3100",
+      "original": "Enviroportal/EnvironmentallySensitiveHabitats/MapServer/1"
+    },
+    {
+      "name": "Seagrass",
+      "id": 149,
+      "backup": "Enviroportal/Critical_Habitats/MapServer/1",
+      "where": "1=1",
+      "original": "Enviroportal/Critical_Habitats/MapServer/1"
+    }
+  ]
+}
